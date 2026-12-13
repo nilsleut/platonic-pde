@@ -3,9 +3,48 @@
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: pilot (13 Dec 2026). Poseidon (T, B, L) and DPOT (Ti, S, M) run on CPU; Walrus needs a GPU.
+Status: 13 Dec 2026. Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does not pass the
+plausibility check on these flows (see below). Stimuli, extraction and analysis run on Modal
+(`scripts/modal_pipeline.py`); 3 stimulus seeds per set.
 
-## Current result in one sentence (decaying turbulence; see the forced regime below)
+## Main result
+
+**Whether physics foundation models converge beyond classical descriptions of a flow depends on
+the physical regime.** In forced turbulence, Poseidon and DPOT (different architectures, different
+training data) share representational structure that the energy spectrum, the coarse-grained field
+and the anisotropic low-k spectrum do not explain. In decaying turbulence they do not: there, their
+strong raw agreement (CKA 0.77 vs 0.18 for weight-shuffled controls) is almost entirely those
+classical descriptions.
+
+Agreement left after removing all three descriptions (best-match linear CKA, Poseidon-B vs DPOT-S,
+mean [min-max] over 3 seeds):
+
+| Stimulus set | Regime | 4x4-pooled: trained | shuffled control | null 95 % | mean-pooled: trained | shuffled control | null 95 % |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `v2` | decaying | 0.24 [0.23-0.25] | 0.35 | 0.08 | 0.08 [0.04-0.11] | 0.13 | 0.03 |
+| `spec` | decaying, spectrum-matched | 0.29 [0.28-0.30] | 0.37 | 0.09 | 0.07 [0.05-0.09] | 0.07 | 0.04 |
+| `forced` | forced (DPOT's training forcing) | **0.55** [0.52-0.59] | 0.33 | 0.15 | **0.21** [0.14-0.28] | 0.09 | 0.04 |
+| `forced_rot` | forced, rotated 90° (unseen by DPOT) | **0.53** [0.51-0.56] | 0.34 | 0.15 | **0.23** [0.16-0.35] | 0.07 | 0.04 |
+
+- In both forced sets every single check passes: trained exceeds both the control and the null in
+  every seed, for both poolings and for DPOT-Ti and DPOT-S (24 of 24).
+- In the decaying sets trained is at or below the control, with one exception
+  (`spec`, DPOT-Ti, 4x4-pooled: 0.37 vs 0.31, small margin).
+- Not a training-data artefact in the simple sense: rotating the forcing takes DPOT out of its
+  training distribution (error 0.13 -> 0.21 for DPOT-S) without reducing the convergence, and
+  Poseidon never saw forced flows at all. Open: the rotated forcing keeps DPOT's wavenumber; a
+  forcing at another wavenumber (`forced_k21`) is the next control.
+- All models pass the plausibility check (error below persistence) in every set used here.
+
+Method in one paragraph: own pseudo-spectral 2D Navier-Stokes solver (verified against an exact
+solution); each model gets the flows in its own format (adapters by Navier-Stokes similarity,
+documented below); activations from all layers, mean- and 4x4-pooled; each trained model is
+compared with a copy whose weights are permuted within every tensor; descriptions are removed by
+regression (or exactly, by group-centring, for spectrum-matched groups); significance by a
+permutation null. Details, earlier pilots and negative results (Walrus, Poseidon-T/L at late
+times, a per-stimulus "agreement predicts error" hypothesis) follow below.
+
+## Decaying turbulence: convergence explained by classical descriptions
 
 Poseidon and DPOT, two physics foundation models of different architecture, converge strongly
 (CKA 0.77 vs 0.18 for weight-shuffled controls), but that convergence is almost entirely explained

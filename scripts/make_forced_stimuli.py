@@ -23,11 +23,12 @@ ap.add_argument("--n-per-cell", type=int, default=48)
 ap.add_argument("--out", default="data/stimuli_forced.npz")
 ap.add_argument("--seed", type=int, default=11)
 ap.add_argument("--rotated", action="store_true", help="forcing turned by 90 degrees (control for DPOT's training data)")
+ap.add_argument("--kvec", default=None, help="forcing wavevector 'a,b' instead of (1,1), e.g. 2,1")
 args = ap.parse_args()
 
 VISCOSITIES = [1e-4, 1e-5]
 g = Grid(128)
-f = fno_forcing(g, rotated=args.rotated)
+f = fno_forcing(g, rotated=args.rotated, kvec=tuple(int(x) for x in args.kvec.split(",")) if args.kvec else None)
 rng = np.random.default_rng(args.seed)
 rows = {k: [] for k in ["u_hist", "v_hist", "u_in", "v_in", "u_tgt", "v_tgt", "family", "nu", "energy", "enstrophy"]}
 for fam in IC_FAMILIES:
