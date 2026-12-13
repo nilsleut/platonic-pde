@@ -1,40 +1,65 @@
-"""Run Walrus (polymathic-ai/walrus, 1.3B) on the platonic-pde stimuli on a Modal GPU.
+"""Run Walrus (polymathic-ai/walrus, 1.3B) on the platonic-pde stimuli on Modal. No local data needed.
 
-Usage (from the repo root, with Modal set up via `pip install modal && modal setup`):
-    modal run scripts/modal_walrus.py                       # all stimulus sets found in data/
-    modal run scripts/modal_walrus.py --sets v2             # only stimuli v2
-    modal run scripts/modal_walrus.py --sets spec --dry-run # shapes + plausibility only
+Run from the repo root (the folder that contains platonic_pde/ and scripts/):
+    python -m modal setup                                        # once, opens the browser
+    python -m modal run scripts/modal_walrus.py --dry-run        # stimuli + calibration only
+    python -m modal run scripts/modal_walrus.py                  # full run, both stimulus sets
 
-What it does, per stimulus set:
-1. Uploads the last 6 history frames and the target of each stimulus to a Modal volume.
-2. Calibrates the number of input frames (6, 4 or 2, spacing 0.4) on every 8th stimulus and
-   keeps the best. Aborts if Walrus is not better than persistence: then the adapter is wrong.
-3. Extracts activations (11 of the 40 processor blocks, last time step, mean- and 4x4-pooled)
-   and one-step predictions for the trained model and a weight-shuffled control.
-4. Writes data/features_<set>/walrus.npz and walrus-shuf0.npz locally, in the same format as
-   the Poseidon and DPOT files, so scripts/analyse_cross.py and the spectrum test pick them up.
+Steps:
+1. Generates the stimulus sets on a Modal CPU container with the repo's own scripts (seeded, so
+   identical to the reference files) and checks them against reference checksums.
+2. Calibrates the number of input frames (6, 4 or 2, spacing 0.4) on every 8th stimulus; aborts
+   if Walrus is not better than persistence (then the adapter is wrong).
+3. Extracts 11 of the 40 processor blocks (last time step, mean- and 4x4-pooled) and one-step
+   predictions, for the trained model and a weight-shuffled control.
+4. Stores each layer as an N x N factor X' with X' X'^T = X X^T. Linear CKA, centring,
+   regression residuals and cosine kNN computed on X' equal those on X; files stay small.
+   Output: results/walrus_upload/<set>_<model>.npz (4 files) -> upload them.
 """
-import io
 import json
+import subprocess
 from pathlib import Path
 
 import modal
 
-APP = modal.App("platonic-pde-walrus")
-VOL = modal.Volume.from_name("platonic-pde", create_if_missing=True)
-IMAGE = (
+app = modal.App("platonic-pde-walrus")
+vol = modal.Volume.from_name("platonic-pde", create_if_missing=True)
+image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("git")
     .pip_install("torch==2.5.1", "torchvision==0.20.1", "torchaudio==2.5.1")
-    .pip_install("git+https://github.com/PolymathicAI/walrus.git", "huggingface_hub", "numpy==1.26.4")
+    .pip_install("git+https://github.com/PolymathicAI/walrus.git", "huggingface_hub", "numpy==1.26.4", "scipy")
+    .add_local_python_source("platonic_pde")
+    .add_local_dir("scripts", remote_path="/root/scripts")
 )
-SETS = {"v2": "data/stimuli_v2_hist.npz", "spec": "data/stimuli_spec.npz"}
-FEATURE_DIRS = {"v2": "data/features_v2", "spec": "data/features_spec"}
+STIM_CMDS = {
+    "v2": ["python", "/root/scripts/make_stimuli.py", "--history", "--out", "/vol/stimuli/v2.npz"],
+    "spec": ["python", "/root/scripts/make_spectrum_stimuli.py", "--out", "/vol/stimuli/spec.npz"],
+}
+# abs-sum of u_in[:8] and of v_tgt[-8:] in the reference files
+CHECKSUMS = {"v2": (37982.514988024035, 11892.01248226757), "spec": (41333.46679628926, 11205.572205346314)}
 BLOCKS = [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 39]
 
 
-@APP.function(image=IMAGE, gpu="A100-40GB", timeout=3 * 3600, volumes={"/vol": VOL})
-def run(set_name: str, dry_run: bool = False) -> str:
+@app.function(image=image, cpu=8, memory=16384, timeout=3600, volumes={"/vol": vol})
+def make_stimuli(set_name: str) -> str:
+    import numpy as np
+
+    path = Path(f"/vol/stimuli/{set_name}.npz")
+    if not path.exists():
+        subprocess.run(STIM_CMDS[set_name], check=True, cwd="/root", env={"PYTHONPATH": "/root", "PATH": "/usr/local/bin:/usr/bin:/bin"})
+        vol.commit()
+    S = np.load(path)
+    got = (float(np.abs(S["u_in"][:8]).astype(np.float64).sum()), float(np.abs(S["v_tgt"][-8:]).astype(np.float64).sum()))
+    ref = CHECKSUMS[set_name]
+    ok = all(abs(g - r) / r < 1e-3 for g, r in zip(got, ref))
+    if not ok:
+        raise RuntimeError(f"stimuli {set_name} differ from the reference: {got} vs {ref}")
+    return f"stimuli {set_name}: ok ({S['u_in'].shape[0]} flows, checksums match)"
+
+
+@app.function(image=image, gpu="A100-40GB", timeout=3 * 3600, volumes={"/vol": vol})
+def run_walrus(set_name: str, dry_run: bool = False) -> str:
     import numpy as np
     import torch
     import torch.nn.functional as F
@@ -45,13 +70,15 @@ def run(set_name: str, dry_run: bool = False) -> str:
     from walrus.data.well_to_multi_transformer import ChannelsFirstWithTimeFormatter
 
     dev = torch.device("cuda")
-    S = np.load(f"/vol/inputs/{set_name}.npz")
-    U, V, UT, VT = S["u_hist"], S["v_hist"], S["u_tgt"], S["v_tgt"]  # (N, 6, 128, 128), (N, 128, 128)
+    S = np.load(f"/vol/stimuli/{set_name}.npz")
+    U, V = S["u_hist"][:, -6:], S["v_hist"][:, -6:]
+    UT, VT = S["u_tgt"], S["v_tgt"]
     N = U.shape[0]
 
     cfg = OmegaConf.load(hf_hub_download("polymathic-ai/walrus", "extended_config.yaml", cache_dir="/vol/hf"))
     ckpt = torch.load(hf_hub_download("polymathic-ai/walrus", "walrus.pt", cache_dir="/vol/hf"),
                       map_location="cpu", weights_only=True)["app"]["model"]
+    vol.commit()
     fmap = dict(cfg.data.field_index_map_override)
     vel = [fmap["velocity_x"], fmap["velocity_y"], fmap["velocity_z"]]
     formatter = ChannelsFirstWithTimeFormatter()
@@ -94,9 +121,9 @@ def run(set_name: str, dry_run: bool = False) -> str:
         def hook(_m, _inp, out):
             t = out[0] if isinstance(out, tuple) else out
             shapes[i] = tuple(t.shape)
-            if t.dim() == 6:      # T B C H W D -> last time step
+            if t.dim() == 6:  # T B C H W D -> last time step
                 t = t[-1]
-            t = t.float()          # B C H W D
+            t = t.float()
             B, C = t.shape[:2]
             tok = t.reshape(B, C, -1).transpose(1, 2)  # B L C
             side = int(round(tok.shape[1] ** 0.5))
@@ -106,7 +133,7 @@ def run(set_name: str, dry_run: bool = False) -> str:
 
     @torch.no_grad()
     def predict(model, idx, t_in):
-        torch.manual_seed(0)  # patch jitter is random: fix it so representations are reproducible
+        torch.manual_seed(0)  # patch jitter is random: fixed so representations are reproducible
         b = batch_dict(idx, t_in)
         inputs, _ = formatter.process_input(b, causal_in_time=model.causal_in_time, predict_delta=True, train=False)
         inputs = list(inputs)
@@ -125,6 +152,11 @@ def run(set_name: str, dry_run: bool = False) -> str:
         tu, tv = UT[idx], VT[idx]
         return float(np.sqrt(((pu - tu) ** 2 + (pv - tv) ** 2).mean() / (tu**2 + tv**2).mean()))
 
+    def gram_factor(X):
+        K = X.astype(np.float64) @ X.astype(np.float64).T
+        w, Q = np.linalg.eigh(K)
+        return (Q * np.sqrt(np.clip(w, 0, None))).astype(np.float32)
+
     report = {"set": set_name, "n": int(N)}
     model = build()
     calib = np.arange(0, N, 8)
@@ -135,7 +167,8 @@ def run(set_name: str, dry_run: bool = False) -> str:
         pu, pv = [], []
         for s in range(0, len(calib), 4):
             a, b = predict(model, calib[s:s + 4], t_in)
-            pu.append(a); pv.append(b)
+            pu.append(a)
+            pv.append(b)
         errs[t_in] = rel(np.concatenate(pu), np.concatenate(pv), calib)
     report["calibration_errors"] = errs
     t_in = min(errs, key=errs.get)
@@ -152,48 +185,44 @@ def run(set_name: str, dry_run: bool = False) -> str:
         hooks = [model.blocks[i].register_forward_hook(hook_for(i)) for i in BLOCKS]
         feats = {f"blk{i}__{p}": [] for i in BLOCKS for p in ["mean", "grid4"]}
         pu, pv = [], []
-        rng = [np.arange(0, 4)] if dry_run else [np.arange(s, min(s + 4, N)) for s in range(0, N, 4)]
-        for idx in rng:
+        batches = [np.arange(0, 4)] if dry_run else [np.arange(s, min(s + 4, N)) for s in range(0, N, 4)]
+        for idx in batches:
             a, b = predict(model, idx, t_in)
-            pu.append(a); pv.append(b)
+            pu.append(a)
+            pv.append(b)
             for i in BLOCKS:
                 for p in ["mean", "grid4"]:
                     feats[f"blk{i}__{p}"].append(store[i][p].numpy())
         for h in hooks:
             h.remove()
-        report[f"{name}_hook_shapes"] = {str(k): v for k, v in shapes.items()}
+        report[f"{name}_hook_shapes"] = {str(k): list(v) for k, v in shapes.items()}
         if dry_run:
             continue
         pu, pv = np.concatenate(pu), np.concatenate(pv)
         report[f"{name}_error"] = rel(pu, pv, np.arange(N))
-        out = {k: np.concatenate(v).astype(np.float32) for k, v in feats.items()}
+        out = {k: gram_factor(np.concatenate(v)) for k, v in feats.items()}
         Path("/vol/outputs").mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(f"/vol/outputs/{set_name}_{name}.npz", pred_u=pu, pred_v=pv, **out)
+        np.savez_compressed(f"/vol/outputs/{set_name}_{name}.npz", pred_u=pu.astype(np.float16),
+                            pred_v=pv.astype(np.float16), t_in=t_in, **out)
     report["persistence_all"] = rel(U[:, -1], V[:, -1], np.arange(N))
-    VOL.commit()
+    vol.commit()
     return json.dumps(report, indent=1)
 
 
-@APP.local_entrypoint()
+@app.local_entrypoint()
 def main(sets: str = "v2,spec", dry_run: bool = False):
-    import numpy as np
-
-    todo = [s for s in sets.split(",") if Path(SETS[s]).exists()]
-    for s in todo:
-        S = np.load(SETS[s])
-        buf = io.BytesIO()
-        np.savez(buf, u_hist=S["u_hist"][:, -6:], v_hist=S["v_hist"][:, -6:], u_tgt=S["u_tgt"], v_tgt=S["v_tgt"])
-        with VOL.batch_upload(force=True) as up:
-            up.put_file(io.BytesIO(buf.getvalue()), f"/inputs/{s}.npz")
-        print(f"uploaded {s} ({len(buf.getvalue()) / 1e6:.0f} MB)")
-    for s, rep in zip(todo, run.map(todo, kwargs={"dry_run": dry_run})):
+    todo = sets.split(",")
+    for msg in make_stimuli.map(todo):
+        print(msg)
+    out_dir = Path("results/walrus_upload")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for s, rep in zip(todo, run_walrus.map(todo, kwargs={"dry_run": dry_run})):
         print(rep)
-        Path("results").mkdir(exist_ok=True)
-        Path(f"results/walrus_{s}_report.json").write_text(rep)
+        (out_dir / f"{s}_report.json").write_text(rep)
         if dry_run:
             continue
-        Path(FEATURE_DIRS[s]).mkdir(parents=True, exist_ok=True)
         for name in ["walrus", "walrus-shuf0"]:
-            data = b"".join(VOL.read_file(f"/outputs/{s}_{name}.npz"))
-            Path(f"{FEATURE_DIRS[s]}/{name}.npz").write_bytes(data)
-            print("saved", f"{FEATURE_DIRS[s]}/{name}.npz")
+            data = b"".join(vol.read_file(f"/outputs/{s}_{name}.npz"))
+            (out_dir / f"{s}_{name}.npz").write_bytes(data)
+            print(f"saved {out_dir / f'{s}_{name}.npz'} ({len(data) / 1e6:.1f} MB)")
+    print("Done. Upload the files in results/walrus_upload.")

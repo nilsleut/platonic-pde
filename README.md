@@ -151,7 +151,7 @@ results/                  pilot_results.json, figures, analysis log
 
 ## Next
 
-1. Walrus (1.3B) on Modal: `modal run scripts/modal_walrus.py`. Does a
+1. Walrus (1.3B) on Modal: `python -m modal run scripts/modal_walrus.py`. Does a
    third architecture add anything beyond spectrum and coarse field?
 2. A third classical description as baseline (e.g. local structure functions or vortex statistics),
    to see whether the small residual is physically interpretable.
