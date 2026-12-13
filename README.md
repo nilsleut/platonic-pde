@@ -26,6 +26,12 @@ mean [min-max] over 3 seeds):
 | `forced` | forced (DPOT's training forcing) | **0.55** [0.52-0.59] | 0.33 | 0.15 | **0.21** [0.14-0.28] | 0.09 | 0.04 |
 | `forced_rot` | forced, rotated 90° (unseen by DPOT) | **0.53** [0.51-0.56] | 0.34 | 0.15 | **0.23** [0.16-0.35] | 0.07 | 0.04 |
 
+![Agreement left after removing all three classical descriptions, per stimulus set](results/fig6_regimes.png)
+
+*Poseidon-B vs DPOT-S, best-match linear CKA after removing the radial spectrum, the coarse 4x4
+field and the anisotropic low-k spectrum. Bars: mean over 3 stimulus seeds; dots: single seeds.
+`scripts/plot_regimes.py`.*
+
 - In both forced sets every single check passes: trained exceeds both the control and the null in
   every seed, for both poolings and for DPOT-Ti and DPOT-S (24 of 24).
 - In the decaying sets trained is at or below the control, with one exception
