@@ -1,0 +1,9 @@
+numpy
+scipy
+h5py
+matplotlib
+safetensors
+huggingface_hub<0.25
+regex
+pyyaml
+pytest

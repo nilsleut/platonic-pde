@@ -1,0 +1,81 @@
+trained T vs trained B                     cka                mean   1.00 0.25 0.29 0.25 0.33 0.33 0.26 0.30 0.38
+trained T vs trained B                     cka                grid4  1.00 0.86 0.90 0.94 0.74 0.70 0.97 0.90 0.99
+trained T vs trained B                     cka_debiased       mean   1.00 0.24 0.29 0.25 0.33 0.33 0.26 0.30 0.38
+trained T vs trained B                     cka_debiased       grid4  1.00 0.86 0.90 0.94 0.72 0.67 0.97 0.90 0.99
+trained T vs trained B                     rsa                mean   0.98 0.42 0.40 0.41 0.14 0.31 0.42 0.39 0.47
+trained T vs trained B                     rsa                grid4  1.00 0.68 0.79 0.93 0.43 0.31 0.89 0.80 0.98
+trained T vs trained B                     rsa_partial_input  mean   0.98 0.29 0.24 0.27 0.03 0.24 0.32 0.22 0.30
+trained T vs trained B                     rsa_partial_input  grid4  0.99 0.58 0.67 0.81 0.16 0.17 0.74 0.68 0.95
+trained T vs trained B                     mutual_knn         mean   0.76 0.37 0.41 0.44 0.25 0.31 0.45 0.45 0.46
+trained T vs trained B                     mutual_knn         grid4  0.94 0.66 0.68 0.74 0.53 0.49 0.76 0.71 0.86
+untrained T vs untrained T (seeds 0,1)     cka                mean   0.88 0.89 0.92 0.90 0.86 0.86 0.91 0.93 0.89
+untrained T vs untrained T (seeds 0,1)     cka                grid4  0.99 0.99 0.98 0.96 0.93 0.93 0.96 0.98 0.99
+untrained T vs untrained T (seeds 0,1)     cka_debiased       mean   0.88 0.89 0.92 0.90 0.85 0.85 0.91 0.92 0.88
+untrained T vs untrained T (seeds 0,1)     cka_debiased       grid4  0.99 0.99 0.98 0.96 0.93 0.92 0.96 0.98 0.99
+untrained T vs untrained T (seeds 0,1)     rsa                mean   0.91 0.92 0.93 0.91 0.91 0.91 0.92 0.93 0.92
+untrained T vs untrained T (seeds 0,1)     rsa                grid4  0.99 0.99 0.98 0.95 0.88 0.88 0.95 0.98 0.99
+untrained T vs untrained T (seeds 0,1)     rsa_partial_input  mean   0.91 0.92 0.93 0.91 0.91 0.91 0.91 0.93 0.91
+untrained T vs untrained T (seeds 0,1)     rsa_partial_input  grid4  0.97 0.98 0.95 0.88 0.42 0.39 0.88 0.95 0.98
+untrained T vs untrained T (seeds 0,1)     mutual_knn         mean   0.55 0.57 0.58 0.58 0.56 0.55 0.58 0.57 0.56
+untrained T vs untrained T (seeds 0,1)     mutual_knn         grid4  0.86 0.86 0.84 0.78 0.71 0.70 0.78 0.84 0.85
+untrained T vs untrained B                 cka                mean   0.92 0.91 0.88 0.75 0.78 0.77 0.73 0.90 0.91
+untrained T vs untrained B                 cka                grid4  1.00 1.00 0.97 0.97 0.97 0.97 0.97 0.97 0.99
+untrained T vs untrained B                 cka_debiased       mean   0.92 0.91 0.88 0.75 0.77 0.76 0.72 0.90 0.91
+untrained T vs untrained B                 cka_debiased       grid4  1.00 1.00 0.97 0.97 0.96 0.96 0.96 0.97 0.99
+untrained T vs untrained B                 rsa                mean   0.95 0.94 0.91 0.83 0.86 0.85 0.82 0.91 0.94
+untrained T vs untrained B                 rsa                grid4  0.99 0.99 0.97 0.95 0.93 0.93 0.95 0.96 0.99
+untrained T vs untrained B                 rsa_partial_input  mean   0.95 0.94 0.91 0.83 0.86 0.85 0.81 0.91 0.94
+untrained T vs untrained B                 rsa_partial_input  grid4  0.99 0.99 0.93 0.89 0.45 0.47 0.88 0.92 0.98
+untrained T vs untrained B                 mutual_knn         mean   0.65 0.62 0.59 0.51 0.53 0.52 0.51 0.60 0.62
+untrained T vs untrained B                 mutual_knn         grid4  0.90 0.89 0.82 0.78 0.78 0.78 0.77 0.81 0.89
+trained T vs untrained T                   cka                mean   0.67 0.14 0.17 0.22 0.11 0.14 0.23 0.13 0.18
+trained T vs untrained T                   cka                grid4  0.98 0.85 0.82 0.86 0.63 0.57 0.84 0.79 0.92
+trained T vs untrained T                   cka_debiased       mean   0.66 0.12 0.15 0.21 0.10 0.12 0.21 0.11 0.17
+trained T vs untrained T                   cka_debiased       grid4  0.98 0.84 0.81 0.85 0.60 0.54 0.84 0.78 0.91
+trained T vs untrained T                   rsa                mean   0.78 0.38 0.37 0.34 0.17 0.18 0.36 0.35 0.35
+trained T vs untrained T                   rsa                grid4  0.96 0.70 0.76 0.84 0.45 0.40 0.77 0.74 0.85
+trained T vs untrained T                   rsa_partial_input  mean   0.78 0.35 0.34 0.30 0.12 0.14 0.33 0.31 0.31
+trained T vs untrained T                   rsa_partial_input  grid4  0.90 0.62 0.60 0.60 0.01 -0.00 0.45 0.57 0.63
+trained T vs untrained T                   mutual_knn         mean   0.34 0.12 0.12 0.13 0.13 0.12 0.13 0.12 0.08
+trained T vs untrained T                   mutual_knn         grid4  0.77 0.66 0.55 0.60 0.44 0.38 0.53 0.53 0.62
+shuffled T vs shuffled B                   cka                mean   0.94 0.75 0.79 0.92 0.87 0.81 0.93 0.74 0.57
+shuffled T vs shuffled B                   cka                grid4  0.98 0.98 0.98 0.99 1.00 0.99 0.99 0.96 0.97
+shuffled T vs shuffled B                   cka_debiased       mean   0.94 0.75 0.78 0.91 0.86 0.81 0.93 0.74 0.57
+shuffled T vs shuffled B                   cka_debiased       grid4  0.98 0.98 0.98 0.99 0.99 0.99 0.99 0.96 0.97
+shuffled T vs shuffled B                   rsa                mean   0.51 0.73 0.79 0.90 0.82 0.79 0.92 0.76 0.56
+shuffled T vs shuffled B                   rsa                grid4  0.98 0.97 0.98 0.99 0.99 0.98 0.99 0.95 0.96
+shuffled T vs shuffled B                   rsa_partial_input  mean   0.50 0.70 0.72 0.86 0.74 0.70 0.90 0.69 0.51
+shuffled T vs shuffled B                   rsa_partial_input  grid4  0.95 0.94 0.96 0.98 0.96 0.95 0.98 0.92 0.92
+shuffled T vs shuffled B                   mutual_knn         mean   0.24 0.43 0.48 0.62 0.62 0.59 0.67 0.48 0.38
+shuffled T vs shuffled B                   mutual_knn         grid4  0.85 0.83 0.84 0.90 0.90 0.88 0.91 0.78 0.79
+shuffled T vs shuffled T (seeds 0,1)       cka                mean   0.95 0.44 0.74 0.79 0.75 0.72 0.75 0.67 0.35
+shuffled T vs shuffled T (seeds 0,1)       cka                grid4  0.96 0.95 0.98 0.98 0.98 0.98 0.98 0.96 0.93
+shuffled T vs shuffled T (seeds 0,1)       cka_debiased       mean   0.95 0.43 0.74 0.79 0.74 0.72 0.75 0.67 0.35
+shuffled T vs shuffled T (seeds 0,1)       cka_debiased       grid4  0.96 0.95 0.98 0.98 0.98 0.98 0.98 0.96 0.93
+shuffled T vs shuffled T (seeds 0,1)       rsa                mean   0.87 0.40 0.76 0.81 0.77 0.76 0.80 0.73 0.29
+shuffled T vs shuffled T (seeds 0,1)       rsa                grid4  0.95 0.93 0.98 0.96 0.97 0.97 0.97 0.96 0.91
+shuffled T vs shuffled T (seeds 0,1)       rsa_partial_input  mean   0.87 0.39 0.70 0.76 0.69 0.67 0.74 0.65 0.25
+shuffled T vs shuffled T (seeds 0,1)       rsa_partial_input  grid4  0.90 0.87 0.95 0.92 0.90 0.91 0.94 0.92 0.85
+shuffled T vs shuffled T (seeds 0,1)       mutual_knn         mean   0.53 0.31 0.49 0.54 0.58 0.57 0.56 0.51 0.29
+shuffled T vs shuffled T (seeds 0,1)       mutual_knn         grid4  0.80 0.76 0.84 0.81 0.81 0.81 0.82 0.81 0.74
+trained B vs trained L                     cka                mean   0.98 0.47 0.34 0.25 0.30 0.26 0.20 0.31 0.48
+trained B vs trained L                     cka                grid4  1.00 0.50 0.37 0.37 0.75 0.39 0.38 0.50 0.87
+trained B vs trained L                     cka_debiased       mean   0.98 0.47 0.34 0.24 0.29 0.26 0.20 0.30 0.47
+trained B vs trained L                     cka_debiased       grid4  1.00 0.47 0.34 0.35 0.73 0.36 0.35 0.48 0.88
+trained B vs trained L                     rsa                mean   0.96 0.59 0.40 0.36 0.21 0.25 0.30 0.38 0.61
+trained B vs trained L                     rsa                grid4  1.00 0.63 0.59 0.60 0.38 0.17 0.52 0.61 0.84
+trained B vs trained L                     rsa_partial_input  mean   0.96 0.47 0.20 0.20 0.12 0.18 0.16 0.21 0.51
+trained B vs trained L                     rsa_partial_input  grid4  0.99 0.68 0.62 0.54 0.15 0.07 0.44 0.58 0.67
+trained B vs trained L                     mutual_knn         mean   0.75 0.41 0.50 0.50 0.46 0.46 0.54 0.54 0.46
+trained B vs trained L                     mutual_knn         grid4  0.93 0.68 0.65 0.67 0.59 0.53 0.67 0.70 0.69
+trained T vs trained L                     cka                mean   0.99 0.30 0.31 0.21 0.21 0.21 0.18 0.29 0.27
+trained T vs trained L                     cka                grid4  0.99 0.56 0.43 0.40 0.63 0.38 0.40 0.56 0.85
+trained T vs trained L                     cka_debiased       mean   0.99 0.29 0.31 0.20 0.20 0.20 0.17 0.29 0.27
+trained T vs trained L                     cka_debiased       grid4  0.99 0.53 0.41 0.37 0.59 0.33 0.37 0.53 0.87
+trained T vs trained L                     rsa                mean   0.95 0.55 0.54 0.50 0.29 0.37 0.46 0.52 0.54
+trained T vs trained L                     rsa                grid4  0.99 0.70 0.66 0.62 0.47 0.40 0.61 0.66 0.83
+trained T vs trained L                     rsa_partial_input  mean   0.95 0.48 0.44 0.39 0.22 0.31 0.37 0.42 0.45
+trained T vs trained L                     rsa_partial_input  grid4  0.98 0.68 0.62 0.54 0.27 0.28 0.55 0.60 0.64
+trained T vs trained L                     mutual_knn         mean   0.82 0.31 0.42 0.41 0.20 0.24 0.39 0.45 0.37
+trained T vs trained L                     mutual_knn         grid4  0.90 0.63 0.59 0.64 0.51 0.47 0.64 0.62 0.66
+H3: {'spearman_agreement_vs_error_enc3': -0.261904761904762, 'spearman_agreement_vs_error_dec3': -0.5000000000000001}
