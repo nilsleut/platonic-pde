@@ -71,14 +71,24 @@ w_in = vorticity_from_velocity(S["u_in"].astype(float), S["v_in"].astype(float),
 spec = np.log(radial_spectrum(S["u_in"], S["v_in"]) + 1e-14)
 coarse = np.concatenate([Fn.adaptive_avg_pool2d(torch.from_numpy(np.asarray(a, np.float32))[:, None], 4)
                          .reshape(N, -1).numpy() for a in (S["u_in"], S["v_in"], w_in)], 1).astype(np.float64)
+# anisotropic 2D power spectrum for |kx|, |ky| <= 8 (the radial spectrum cannot see directions)
+n = S["u_in"].shape[-1]
+kk = np.fft.fftfreq(n, 1 / n)
+sel = np.abs(kk) <= 8
+ek = (np.abs(np.fft.fft2(S["u_in"].astype(float))) ** 2 + np.abs(np.fft.fft2(S["v_in"].astype(float))) ** 2) / n**4
+spec2d = np.log(ek[:, sel][:, :, sel].reshape(N, -1) + 1e-14)
 Zs = pcs(spec, 10)
 if groups is not None:
     remove_spec = center_groups
     Zc = pcs(center_groups(coarse), 60)
+    Z2 = pcs(resid(center_groups(spec2d), Zc), 40)
 else:
     remove_spec = lambda X: resid(X, Zs)  # noqa: E731
     Zc = pcs(resid(coarse, Zs), 60)
-PREP = {"raw": lambda X: X, "minus_spectrum": remove_spec, "minus_spectrum_and_coarse": lambda X: resid(remove_spec(X), Zc)}
+    Z2 = pcs(resid(resid(spec2d, Zs), Zc), 40)
+PREP = {"raw": lambda X: X, "minus_spectrum": remove_spec,
+        "minus_spectrum_and_coarse": lambda X: resid(remove_spec(X), Zc),
+        "minus_spectrum_coarse_2dspec": lambda X: resid(resid(remove_spec(X), Zc), Z2)}
 
 
 def perm():

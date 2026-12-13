@@ -5,12 +5,33 @@ foundation models, measured against the controls that make such claims interpret
 
 Status: pilot (13 Dec 2026). Poseidon (T, B, L) and DPOT (Ti, S, M) run on CPU; Walrus needs a GPU.
 
-## Current result in one sentence
+## Current result in one sentence (decaying turbulence; see the forced regime below)
 
 Poseidon and DPOT, two physics foundation models of different architecture, converge strongly
 (CKA 0.77 vs 0.18 for weight-shuffled controls), but that convergence is almost entirely explained
 by the two classical reduced descriptions of a flow, the **energy spectrum** and the
 **coarse-grained field**: once both are removed, trained models agree no more than shuffled ones.
+
+## Second regime: forced turbulence (stimuli "forced", seed 0)
+
+192 flows with the FNO vorticity forcing (as in DPOT's pretraining data), viscosities 1e-4 and 1e-5,
+input t = 12 with a 10-frame history at spacing 1.0, target t = 13. Adapters: DPOT native (spacing
+1.0, no rescaling); Poseidon with velocities scaled by a = 0.39/rms(u) = 3.31 and lead 1/a, the same
+flow by Navier-Stokes similarity (the similarity-predicted lead 0.30 fell between the two best leads
+tested on 8 pilot flows, 0.2 and 0.4, and was used without further tuning).
+Errors: Poseidon-B 0.068, DPOT-Ti 0.121, DPOT-S 0.128; persistence 0.324.
+
+| Poseidon-B vs DPOT-S, agreement left after removing | Trained | Shuffled | Null 95 % |
+| --- | --- | --- | --- |
+| mean-pooled: spectrum + coarse field | 0.38 | 0.11 | 0.03 |
+| mean-pooled: + anisotropic 2D spectrum | 0.28 | 0.10 | 0.04 |
+| 4x4-pooled: spectrum + coarse field | 0.49 | 0.28 | 0.16 |
+| 4x4-pooled: + anisotropic 2D spectrum | 0.54 | 0.34 | 0.15 |
+
+In forced turbulence the two architectures share structure beyond three classical descriptions
+(radial spectrum, coarse field, anisotropic low-k spectrum); in decaying turbulence they do not.
+Whether this regime difference holds across stimulus seeds is what `scripts/modal_pipeline.py`
+tests (3 sets x 3 seeds).
 
 ## Spectrum test (stimuli "spec")
 
