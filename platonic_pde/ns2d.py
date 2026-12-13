@@ -65,10 +65,12 @@ def _nonlinear(w_hat, g: Grid):
     return -_rfft(u * wx + v * wy) * g.dealias
 
 
-def fno_forcing(g: Grid):
+def fno_forcing(g: Grid, rotated=False):
     """Constant vorticity forcing of the FNO Navier-Stokes benchmark (Li et al. 2021), used in DPOT's
-    pretraining data: f = 0.1 (sin 2pi(x+y) + cos 2pi(x+y))."""
-    return 0.1 * (np.sin(TWO_PI * (g.x + g.y)) + np.cos(TWO_PI * (g.x + g.y)))
+    pretraining data: f = 0.1 (sin 2pi(x+y) + cos 2pi(x+y)). rotated=True turns it by 90 degrees
+    (x+y -> x-y): the same physics, but a direction DPOT never saw in pretraining."""
+    s = g.x - g.y if rotated else g.x + g.y
+    return 0.1 * (np.sin(TWO_PI * s) + np.cos(TWO_PI * s))
 
 
 def simulate(w0, nu, g: Grid, t_final=1.0, n_snap=21, dt=1e-3, keep=None, forcing=None):
