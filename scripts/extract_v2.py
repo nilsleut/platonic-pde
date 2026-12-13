@@ -15,7 +15,7 @@ ap.add_argument("--stimuli", default="data/stimuli_v2_hist.npz")
 ap.add_argument("--out", default="data/features_v2")
 ap.add_argument("--models", nargs="+", default=["poseidon-T", "poseidon-B", "poseidon-L", "poseidon-T-shuf0",
                                                  "poseidon-B-shuf0", "dpot-Ti", "dpot-S", "dpot-M", "dpot-S-shuf0",
-                                                 "dpot-Ti-shuf0"])
+                                                 "dpot-Ti-shuf0", "dpot-M-shuf0"])
 args = ap.parse_args()
 torch.set_num_threads(2)
 S = np.load(args.stimuli)

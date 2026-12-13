@@ -7,11 +7,39 @@ Status: pilot (13 Dec 2026). Poseidon (T, B, L) and DPOT (Ti, S, M) run on CPU; 
 
 ## Current result in one sentence
 
-Physics foundation models of different architecture agree on the **energy spectrum, not on the
-flow**: Poseidon-B and DPOT converge strongly (best-match CKA 0.78 vs 0.21 for weight-shuffled
-controls), but most of that shared structure is the classical radial energy spectrum, and once it
-is removed only a small residual remains (partial RSA 0.18 vs 0.01). Where flows differ mainly in
-fine structure rather than in their spectrum (early times), the models diverge.
+Poseidon and DPOT, two physics foundation models of different architecture, converge strongly
+(CKA 0.77 vs 0.18 for weight-shuffled controls), but that convergence is almost entirely explained
+by the two classical reduced descriptions of a flow, the **energy spectrum** and the
+**coarse-grained field**: once both are removed, trained models agree no more than shuffled ones.
+
+## Spectrum test (stimuli "spec")
+
+24 groups of 8 siblings that start from an identical 2D spectrum with random phases, evolved like
+stimuli v2. At input time the log spectrum is 99.6 % group-determined, the pixels 11 %; all trained
+models pass the plausibility check (errors 0.14–0.19 vs persistence 0.29).
+
+| Poseidon-B vs DPOT-S, agreement left | Trained | Shuffled | Null 95 % |
+| --- | --- | --- | --- |
+| mean-pooled, raw | 0.77 | 0.18 | – |
+| mean-pooled, spectrum removed (group-centred) | 0.08 | 0.06 | 0.03 |
+| 4x4-pooled, spectrum removed | 0.90 | 0.41 | 0.08 |
+| 4x4-pooled, spectrum and coarse field removed | 0.23 | 0.31 | 0.08 |
+
+- Every trained model encodes both descriptions almost perfectly: log spectrum (mean-pooled,
+  best layer) 0.83–0.95, coarse field (4x4-pooled, best layer) 0.98–0.99. DPOT-M gives the same raw
+  numbers as DPOT-S (0.75 vs 0.15 mean-pooled; 0.10 vs 0.03 without spectrum); its full
+  decomposition was too slow for 2 CPU cores and is left for the GPU run.
+- Mean-pooled representations of trained models are 87–98 % group-determined (they see mostly the
+  spectrum). For Poseidon-B this comes from training (shuffled: 14–17 % in the middle stages); for
+  DPOT the Fourier architecture is spectral even when shuffled (92–98 %).
+- 4x4-pooled representations of both trained models match the coarse-grained input field almost
+  perfectly (CKA 0.98; Poseidon-B shuffled 0.95), which explains the high structural agreement.
+- Best-match CKA averages over the first model's layers and is not symmetric; the reverse
+  direction (DPOT rows) gives 0.16–0.23 for the mean-pooled, spectrum-removed row. The conclusion
+  is the same.
+
+Reproduce: `scripts/make_spectrum_stimuli.py`, `scripts/extract_v2.py --stimuli data/stimuli_spec.npz
+--out data/features_spec --models ...`, `scripts/analyse_spectrum_test.py`, `scripts/baseline_decomposition.py`.
 
 ## Cross-architecture results (stimuli v2)
 
@@ -123,9 +151,10 @@ results/                  pilot_results.json, figures, analysis log
 
 ## Next
 
-1. Walrus (1.3B, GPU) on the v2 stimuli: does a third architecture also converge only on the spectrum?
-2. Stimuli that hold the spectrum fixed and vary only phases/structure: the direct test of
-   "spectrum, not flow".
-3. Seed replicates and 500+ stimuli; full specification curve for the cross-architecture pairs.
+1. Walrus (1.3B) on Modal: `modal run scripts/modal_walrus.py`. Does a
+   third architecture add anything beyond spectrum and coarse field?
+2. A third classical description as baseline (e.g. local structure functions or vortex statistics),
+   to see whether the small residual is physically interpretable.
+3. Seed replicates and 500+ stimuli; full specification curve.
 
 License: MIT.
