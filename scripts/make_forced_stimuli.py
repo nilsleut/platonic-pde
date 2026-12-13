@@ -1,0 +1,49 @@
+"""Forced turbulence: a second physical regime, close to DPOT's FNO pretraining data.
+
+Vorticity forcing f = 0.1 (sin 2pi(x+y) + cos 2pi(x+y)), viscosities 1e-4 and 1e-5, initial
+conditions from both families at low amplitude. Snapshots every 1.0 time unit (DPOT's native
+frame spacing): history t = 3..12, input state t = 12, target t = 13. Between flows the energy
+spectrum varies much less than in the decaying sets, so convergence that is not explained by the
+spectrum or the coarse field has more room to show.
+
+Adapters stored with the stimuli (chosen by a plausibility test, see README):
+- DPOT: frame spacing 1.0, no rescaling.
+- Poseidon: velocities scaled by a = 0.39 / rms(u) (Poseidon's normalisation scale), lead time
+  1/a, predictions scaled back by 1/a. By Navier-Stokes similarity this is the same flow.
+"""
+import argparse
+from pathlib import Path
+
+import numpy as np
+
+from platonic_pde.ns2d import IC_FAMILIES, Grid, fno_forcing, simulate
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--n-per-cell", type=int, default=48)
+ap.add_argument("--out", default="data/stimuli_forced.npz")
+ap.add_argument("--seed", type=int, default=11)
+args = ap.parse_args()
+
+VISCOSITIES = [1e-4, 1e-5]
+g = Grid(128)
+f = fno_forcing(g)
+rng = np.random.default_rng(args.seed)
+rows = {k: [] for k in ["u_hist", "v_hist", "u_in", "v_in", "u_tgt", "v_tgt", "family", "nu", "energy", "enstrophy"]}
+for fam in IC_FAMILIES:
+    for nu in VISCOSITIES:
+        w0 = IC_FAMILIES[fam](args.n_per_cell, g, rng, target_rms=0.1)
+        o = simulate(w0, nu, g, t_final=13.0, n_snap=131, dt=1e-2, keep=list(range(30, 131, 10)), forcing=f)
+        rows["u_hist"].append(o["u"][:, :10]); rows["v_hist"].append(o["v"][:, :10])
+        rows["u_in"].append(o["u"][:, 9]); rows["v_in"].append(o["v"][:, 9])
+        rows["u_tgt"].append(o["u"][:, 10]); rows["v_tgt"].append(o["v"][:, 10])
+        rows["energy"].append(o["energy"][:, 9]); rows["enstrophy"].append(o["enstrophy"][:, 9])
+        rows["family"] += [fam] * args.n_per_cell
+        rows["nu"] += [nu] * args.n_per_cell
+        print(fam, nu, "done", flush=True)
+
+out = {k: (np.concatenate(v) if isinstance(v[0], np.ndarray) else np.array(v)) for k, v in rows.items()}
+rms = float(np.sqrt((out["u_in"] ** 2 + out["v_in"] ** 2).mean() / 2))
+scale = 0.39 / rms
+Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+np.savez_compressed(args.out, t_in=12.0, lead=1.0 / scale, dpot_spacing=1.0, poseidon_scale=scale, **out)
+print("saved", args.out, "poseidon scale", round(scale, 3), {k: v.shape for k, v in out.items()})

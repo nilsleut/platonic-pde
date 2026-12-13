@@ -65,12 +65,19 @@ def _nonlinear(w_hat, g: Grid):
     return -_rfft(u * wx + v * wy) * g.dealias
 
 
-def simulate(w0, nu, g: Grid, t_final=1.0, n_snap=21, dt=1e-3, keep=None):
+def fno_forcing(g: Grid):
+    """Constant vorticity forcing of the FNO Navier-Stokes benchmark (Li et al. 2021), used in DPOT's
+    pretraining data: f = 0.1 (sin 2pi(x+y) + cos 2pi(x+y))."""
+    return 0.1 * (np.sin(TWO_PI * (g.x + g.y)) + np.cos(TWO_PI * (g.x + g.y)))
+
+
+def simulate(w0, nu, g: Grid, t_final=1.0, n_snap=21, dt=1e-3, keep=None, forcing=None):
     """Integrate a batch of initial vorticity fields.
 
-    w0:   (B, n, n) initial vorticity
-    nu:   scalar or (B,) viscosity per trajectory
-    keep: snapshot indices to store (default: all n_snap)
+    w0:      (B, n, n) initial vorticity
+    nu:      scalar or (B,) viscosity per trajectory
+    keep:    snapshot indices to store (default: all n_snap)
+    forcing: optional (n, n) constant vorticity source added to the right-hand side
     Returns dict with u, v of shape (B, len(keep), n, n), plus energy and enstrophy (B, len(keep)).
     """
     w0 = np.asarray(w0, dtype=np.float64)
@@ -85,6 +92,11 @@ def simulate(w0, nu, g: Grid, t_final=1.0, n_snap=21, dt=1e-3, keep=None):
     E2 = np.exp(-nu * g.k2 * dt / 2.0)
 
     w_hat = _rfft(w0)
+    f_hat = 0.0 if forcing is None else _rfft(np.asarray(forcing, dtype=np.float64))[None] * g.dealias
+
+    def nl(wh):
+        return _nonlinear(wh, g) + f_hat
+
     us, vs, en, ens = [], [], [], []
 
     def record(wh):
@@ -99,10 +111,10 @@ def simulate(w0, nu, g: Grid, t_final=1.0, n_snap=21, dt=1e-3, keep=None):
         record(w_hat)
     for s in range(1, max(keep) + 1):
         for _ in range(steps_per_snap):
-            a = _nonlinear(w_hat, g)
-            b = _nonlinear(E2 * (w_hat + 0.5 * dt * a), g)
-            c = _nonlinear(E2 * w_hat + 0.5 * dt * b, g)
-            d = _nonlinear(E * w_hat + dt * E2 * c, g)
+            a = nl(w_hat)
+            b = nl(E2 * (w_hat + 0.5 * dt * a))
+            c = nl(E2 * w_hat + 0.5 * dt * b)
+            d = nl(E * w_hat + dt * E2 * c)
             w_hat = E * w_hat + dt / 6.0 * (E * a + 2.0 * E2 * (b + c) + d)
         if s in keep:
             record(w_hat)
