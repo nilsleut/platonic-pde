@@ -30,8 +30,17 @@ Errors: Poseidon-B 0.068, DPOT-Ti 0.121, DPOT-S 0.128; persistence 0.324.
 
 In forced turbulence the two architectures share structure beyond three classical descriptions
 (radial spectrum, coarse field, anisotropic low-k spectrum); in decaying turbulence they do not.
-Whether this regime difference holds across stimulus seeds is what `scripts/modal_pipeline.py`
-tests (3 sets x 3 seeds).
+Across three stimulus seeds (Modal pipeline, 9 runs) the regime difference holds: in forced
+turbulence the smallest trained value exceeds the largest control and the null in every seed
+(4x4-pooled, all three descriptions removed: Poseidon-B vs DPOT-S 0.55 [0.52-0.59] vs shuffled
+0.33 [0.33-0.34], null 0.15; vs DPOT-Ti 0.61 [0.59-0.65] vs 0.30 [0.28-0.30]); in decaying
+turbulence (v2, spec) trained is at or below the control. Per-seed results: results/pipeline/
+(branch `pipeline`).
+
+Open confound: forced turbulence with the FNO forcing is also DPOT's training distribution.
+Control: set `forced_rot`, the same forcing turned by 90 degrees (same physics, unseen direction).
+On 8 pilot flows DPOT-S gets worse (0.143 -> 0.189, persistence 0.37 / 0.32) while Poseidon-B,
+which never saw forcing, is unchanged (0.07): DPOT has learned the forcing direction.
 
 ## Spectrum test (stimuli "spec")
 
