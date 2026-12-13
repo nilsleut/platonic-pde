@@ -118,3 +118,82 @@ def run_poseidon(model, u, v, lead_time, batch=16, poolings=("mean", "grid4")):
     ex.remove()
     feats = {k: {p: torch.cat(feats[k][p]).numpy() for p in poolings} for k in feats}
     return feats, np.concatenate(pu), np.concatenate(pv)
+
+
+# ---------------------------------------------------------------- DPOT
+
+DPOT_SIZES = {  # from the released checkpoints (hzk17/DPOT) and the README table
+    "Ti": dict(embed_dim=512, depth=4, n_blocks=4, mlp_ratio=1),
+    "S": dict(embed_dim=1024, depth=6, n_blocks=8, mlp_ratio=1),
+    "M": dict(embed_dim=1024, depth=12, n_blocks=8, mlp_ratio=4),
+}
+DPOT_FRAME_SPACING = 0.4  # chosen by the plausibility test, see README
+
+
+def load_dpot(size="S", pretrained=True, seed=0, shuffle=False):
+    """DPOT needs its repo on the path (github.com/HaoZhongkai/DPOT)."""
+    from huggingface_hub import hf_hub_download
+    from models.dpot import DPOTNet
+
+    torch.manual_seed(seed)
+    model = DPOTNet(img_size=128, patch_size=8, mixing_type="afno", in_channels=4, out_channels=4,
+                    in_timesteps=10, out_timesteps=1, out_layer_dim=32, modes=32, n_cls=12,
+                    normalize=False, **DPOT_SIZES[size])
+    if pretrained or shuffle:
+        sd = torch.load(hf_hub_download("hzk17/DPOT", f"model_{size}.pth"), map_location="cpu",
+                        weights_only=False)["model"]
+        model.load_state_dict(sd)
+    if shuffle:
+        g = torch.Generator().manual_seed(seed)
+        with torch.no_grad():
+            for p in model.parameters():
+                flat = p.view(-1)
+                flat.copy_(flat[torch.randperm(flat.numel(), generator=g)])
+    return model.eval()
+
+
+def dpot_layers(depth):
+    # time_agg output is channel-last (B, X, Y, C); block outputs are channel-first (B, C, X, Y)
+    return {"tagg": "time_agg_layer", **{f"blk{i}": f"blocks.{i}" for i in range(depth)}}
+
+
+@torch.no_grad()
+def run_dpot(model, u_hist, v_hist, spacing=DPOT_FRAME_SPACING, batch=4, poolings=("mean", "grid4")):
+    """u_hist, v_hist: (N, 10, 128, 128) frames spaced `spacing` apart.
+
+    Adapter (Navier-Stokes similarity): a flow shown at frame spacing D and scaled by D is the
+    same flow at frame spacing 1, the unit of DPOT's FNO pretraining data. Input = vorticity in
+    channel 0, the other channels padded with ones as in DPOT's own data pipeline.
+    Returns ({layer: {pooling: (N, F)}}, predicted u, predicted v) at the next frame.
+    """
+    from platonic_pde.ns2d import Grid, _rfft, velocity_from_vorticity_hat, vorticity_from_velocity
+
+    g = Grid(u_hist.shape[-1])
+    depth = len(model.blocks)
+    names = dpot_layers(depth)
+    store = {}
+    hooks = []
+    for k, path in names.items():
+        def hook(_m, _i, out, k=k):
+            t = out.detach().float()
+            t = t.flatten(1, 2) if k == "tagg" else t.flatten(2).transpose(1, 2)  # -> (B, L, C)
+            store[k] = {p: pool_tokens(t, p) for p in poolings}
+        hooks.append(model.get_submodule(path).register_forward_hook(hook))
+    feats = {k: {p: [] for p in poolings} for k in names}
+    pu, pv = [], []
+    for s in range(0, len(u_hist), batch):
+        uh, vh = u_hist[s:s + batch].astype(np.float64), v_hist[s:s + batch].astype(np.float64)
+        w = np.stack([vorticity_from_velocity(uh[:, t], vh[:, t], g) for t in range(uh.shape[1])], axis=-1)
+        x = np.ones((*w.shape, 4), np.float32)          # B, X, Y, T, C
+        x[..., 0] = w * spacing
+        y = model(torch.from_numpy(x))
+        y = (y[0] if isinstance(y, tuple) else y)[..., 0, 0].numpy() / spacing
+        a, b = velocity_from_vorticity_hat(_rfft(y.astype(np.float64)), g)
+        pu.append(a.astype(np.float32)); pv.append(b.astype(np.float32))
+        for k in names:
+            for p in poolings:
+                feats[k][p].append(store[k][p])
+    for h in hooks:
+        h.remove()
+    feats = {k: {p: torch.cat(feats[k][p]).numpy() for p in poolings} for k in feats}
+    return feats, np.concatenate(pu), np.concatenate(pv)

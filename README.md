@@ -3,14 +3,65 @@
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: pilot (13 Dec 2026). Poseidon family only (T, B, L); Walrus, DPOT and MPP follow on GPU.
+Status: pilot (13 Dec 2026). Poseidon (T, B, L) and DPOT (Ti, S, M) run on CPU; Walrus needs a GPU.
 
-## Pilot result in one sentence
+## Current result in one sentence
+
+Physics foundation models of different architecture agree on the **energy spectrum, not on the
+flow**: Poseidon-B and DPOT converge strongly (best-match CKA 0.78 vs 0.21 for weight-shuffled
+controls), but most of that shared structure is the classical radial energy spectrum, and once it
+is removed only a small residual remains (partial RSA 0.18 vs 0.01). Where flows differ mainly in
+fine structure rather than in their spectrum (early times), the models diverge.
+
+## Cross-architecture results (stimuli v2)
+
+Shared stimuli: the same 192 initial conditions, evolved to t = 4.0 with a 10-frame history
+(spacing 0.4) for DPOT; target t = 4.4 for every model.
+
+| Model | Relative error | Passes plausibility (< persistence 0.277)? |
+| --- | --- | --- |
+| Poseidon-B | 0.125 | yes |
+| DPOT-Ti / S / M | 0.156 / 0.172 / 0.182 | yes |
+| Poseidon-T | 0.409 | no (pretrained on t ≤ 1 only) |
+| Poseidon-L | 0.670 | no (pretrained on t ≤ 1 only) |
+
+Only models that pass enter the comparison.
+
+| Pair | Best-match CKA trained | Shuffled control |
+| --- | --- | --- |
+| Poseidon-B vs DPOT-S | 0.78 | 0.21 |
+| Poseidon-B vs DPOT-Ti | 0.78 | 0.22 |
+| Poseidon-B vs DPOT-M | 0.76 | 0.21 |
+| DPOT-Ti vs DPOT-S | 0.98 | 0.95 |
+| DPOT-S vs DPOT-M | 0.96 | 0.96 |
+
+1. **Cross-architecture convergence is real but mostly spectral.** Every layer of DPOT-S tracks the
+   log energy spectrum of the input (CKA 0.93–0.95), Poseidon-B 0.64–0.85. With pixel and spectrum
+   RDMs partialled out, Poseidon-B vs DPOT-S drops from 0.73 to 0.18 (shuffled: 0.01).
+2. **Not only the viscosity effect.** Within each viscosity level, trained similarity stays above
+   the control (0.39–0.67 vs 0.08–0.22).
+3. **Regime dependence.** At t = 0.25 (v1) the spectrum varies less and models encode it weakly
+   (CKA 0.17–0.66); there Poseidon models diverge. At t = 4.0 (v2) all models encode it strongly
+   (0.58–0.95) and converge.
+4. **Shuffled controls depend on architecture.** Within a family the shuffled baseline is high
+   (Poseidon-T vs B on v2: 0.90; DPOT: 0.95), across families low (0.21). Trained-minus-shuffled
+   is therefore not comparable across pairs; the spectrum-partialled test is the informative one.
+5. **H3 does not hold per stimulus.** Within conditions, local representational agreement does not
+   predict error once plain output disagreement is controlled (all p > 0.17; shuffled controls
+   show effects of the same size). The condition-level hint in the pilot tracked viscosity.
+
+DPOT adapter (documented choice): vorticity in channel 0, other channels padded with ones as in
+DPOT's own pipeline, frames spaced D = 0.4 and scaled by D. By Navier-Stokes similarity this is the
+same flow at frame spacing 1, the unit of DPOT's FNO pretraining data. Spacings 0.05–0.5 and a
+transposed layout were tested; D = 0.4 untransposed was the only setting clearly better than
+persistence at the training-like viscosity.
+
+## Pilot result (stimuli v1, Poseidon family only)
 
 Across 180 analysis specifications, trained Poseidon-T and Poseidon-B share *less*
 representational structure than randomly initialised or weight-shuffled copies of the same
-networks (95 % of non-embedding specifications), so pretraining drives these models apart rather
-than together, and a raw CKA value without such controls cannot be read as convergence.
+networks (95 % of non-embedding specifications). Point 4 above qualifies this: within a family
+the shuffled baseline is high by construction.
 
 ## What the pilot did
 
@@ -51,6 +102,12 @@ pip install -r requirements.txt
 PYTHONPATH=. python scripts/make_stimuli.py                 # ~4 min on 2 CPU cores
 PYTHONPATH=. python scripts/extract_pilot.py --models T B L T-rand0 T-rand1 T-rand2 B-rand0 T-shuf0 T-shuf1 B-shuf0
 PYTHONPATH=. python scripts/analyse_pilot.py
+# cross-architecture (needs github.com/HaoZhongkai/DPOT checked out next to this repo under ext/DPOT)
+PYTHONPATH=. python scripts/make_stimuli.py --history --out data/stimuli_v2_hist.npz   # ~20 min
+PYTHONPATH=. python scripts/extract_v2.py
+PYTHONPATH=. python scripts/analyse_cross.py
+PYTHONPATH=. python scripts/spectrum_control.py
+PYTHONPATH=. python scripts/h3_per_stimulus.py
 PYTHONPATH=. python -m pytest tests
 ```
 
@@ -66,7 +123,9 @@ results/                  pilot_results.json, figures, analysis log
 
 ## Next
 
-Walrus (1.3B) and DPOT need a GPU: same stimuli through their adapters, then the cross-architecture
-comparison. Then 500+ stimuli, rollout errors over longer horizons, and the full specification curve.
+1. Walrus (1.3B, GPU) on the v2 stimuli: does a third architecture also converge only on the spectrum?
+2. Stimuli that hold the spectrum fixed and vary only phases/structure: the direct test of
+   "spectrum, not flow".
+3. Seed replicates and 500+ stimuli; full specification curve for the cross-architecture pairs.
 
 License: MIT.

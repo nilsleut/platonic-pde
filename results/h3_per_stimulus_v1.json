@@ -1,0 +1,200 @@
+{
+ "poseidon-T vs poseidon-B": {
+  "spearman_outdis_vs_error": 0.44738287713967945,
+  "dec0": {
+   "raw": 0.03705398816440052,
+   "within_condition": -0.07361943388107582,
+   "within_condition_ctrl_outdis": 0.080036401064491,
+   "p_one_sided": 0.8641358641358642,
+   "mean_agreement": 0.3067708333333334
+  },
+  "dec1": {
+   "raw": 0.01306532857412245,
+   "within_condition": -0.08510240843956737,
+   "within_condition_ctrl_outdis": 0.12260271888172744,
+   "p_one_sided": 0.964035964035964,
+   "mean_agreement": 0.5067708333333333
+  },
+  "dec2": {
+   "raw": -0.08566270909460026,
+   "within_condition": -0.10672088857487302,
+   "within_condition_ctrl_outdis": 0.1475098738668469,
+   "p_one_sided": 0.991008991008991,
+   "mean_agreement": 0.49062500000000003
+  },
+  "dec3": {
+   "raw": -0.12163847324883659,
+   "within_condition": -0.04709465859200153,
+   "within_condition_ctrl_outdis": 0.11410719831244483,
+   "p_one_sided": 0.948051948051948,
+   "mean_agreement": 0.48541666666666666
+  },
+  "emb": {
+   "raw": 0.6317650543021786,
+   "within_condition": 0.13761943800411275,
+   "within_condition_ctrl_outdis": 0.1264295877876472,
+   "p_one_sided": 0.949050949050949,
+   "mean_agreement": 0.5255208333333333
+  },
+  "enc0": {
+   "raw": 0.02257253565004123,
+   "within_condition": -0.04217882615093201,
+   "within_condition_ctrl_outdis": 0.015482259229439754,
+   "p_one_sided": 0.5774225774225774,
+   "mean_agreement": 0.43854166666666666
+  },
+  "enc1": {
+   "raw": -0.02169929933121167,
+   "within_condition": -0.10624022380188104,
+   "within_condition_ctrl_outdis": 0.1253691667323364,
+   "p_one_sided": 0.975024975024975,
+   "mean_agreement": 0.4703125000000001
+  },
+  "enc2": {
+   "raw": -0.054583386733971395,
+   "within_condition": -0.06129068121559315,
+   "within_condition_ctrl_outdis": 0.19982115748291973,
+   "p_one_sided": 0.999000999000999,
+   "mean_agreement": 0.5208333333333334
+  },
+  "enc3": {
+   "raw": 0.01642383797383051,
+   "within_condition": -0.03652484815604045,
+   "within_condition_ctrl_outdis": 0.10862323391001771,
+   "p_one_sided": 0.9430569430569431,
+   "mean_agreement": 0.29791666666666666
+  }
+ },
+ "poseidon-B vs poseidon-L": {
+  "spearman_outdis_vs_error": 0.42426688006944635,
+  "dec0": {
+   "raw": -0.15866769749572265,
+   "within_condition": -0.23104199872816483,
+   "within_condition_ctrl_outdis": -0.0713486300305479,
+   "p_one_sided": 0.17182817182817184,
+   "mean_agreement": 0.465625
+  },
+  "dec1": {
+   "raw": -0.07977630797721086,
+   "within_condition": -0.21220798586649584,
+   "within_condition_ctrl_outdis": -0.06025010652026111,
+   "p_one_sided": 0.22877122877122877,
+   "mean_agreement": 0.5072916666666667
+  },
+  "dec2": {
+   "raw": -0.062109339813402414,
+   "within_condition": -0.19714623514839955,
+   "within_condition_ctrl_outdis": -0.018248949703198424,
+   "p_one_sided": 0.4075924075924076,
+   "mean_agreement": 0.5578124999999999
+  },
+  "dec3": {
+   "raw": -0.20167771724647027,
+   "within_condition": -0.11988331592604763,
+   "within_condition_ctrl_outdis": 0.1487723893975224,
+   "p_one_sided": 0.985014985014985,
+   "mean_agreement": 0.503125
+  },
+  "emb": {
+   "raw": 0.3983066732452641,
+   "within_condition": 0.0594383578847655,
+   "within_condition_ctrl_outdis": 0.06040261514714577,
+   "p_one_sided": 0.7712287712287712,
+   "mean_agreement": 0.6395833333333334
+  },
+  "enc0": {
+   "raw": -0.09229255205981093,
+   "within_condition": -0.10631619108717023,
+   "within_condition_ctrl_outdis": 0.03521461314367628,
+   "p_one_sided": 0.6853146853146853,
+   "mean_agreement": 0.4942708333333334
+  },
+  "enc1": {
+   "raw": -0.12358018293851315,
+   "within_condition": -0.18616236071296108,
+   "within_condition_ctrl_outdis": 0.024417586182002116,
+   "p_one_sided": 0.6303696303696303,
+   "mean_agreement": 0.5401041666666667
+  },
+  "enc2": {
+   "raw": -0.032686132106695125,
+   "within_condition": -0.22118981007511027,
+   "within_condition_ctrl_outdis": 0.024718502684574456,
+   "p_one_sided": 0.6083916083916084,
+   "mean_agreement": 0.4973958333333333
+  },
+  "enc3": {
+   "raw": -0.05196973786345307,
+   "within_condition": -0.1638815464241124,
+   "within_condition_ctrl_outdis": -0.04322271623763743,
+   "p_one_sided": 0.3046953046953047,
+   "mean_agreement": 0.48854166666666665
+  }
+ },
+ "poseidon-T-shuf0 vs poseidon-B-shuf0": {
+  "spearman_outdis_vs_error": 0.9895084502075252,
+  "dec0": {
+   "raw": -0.03821423600489053,
+   "within_condition": -0.03770994938373617,
+   "within_condition_ctrl_outdis": 0.10928434280837031,
+   "p_one_sided": 0.935064935064935,
+   "mean_agreement": 0.6239583333333333
+  },
+  "dec1": {
+   "raw": -0.19370101852825294,
+   "within_condition": -0.31298321881432334,
+   "within_condition_ctrl_outdis": -0.04442462522734053,
+   "p_one_sided": 0.2907092907092907,
+   "mean_agreement": 0.7026041666666666
+  },
+  "dec2": {
+   "raw": -0.1486368399366748,
+   "within_condition": -0.21149277285927215,
+   "within_condition_ctrl_outdis": 0.11236367213159691,
+   "p_one_sided": 0.942057942057942,
+   "mean_agreement": 0.5338541666666666
+  },
+  "dec3": {
+   "raw": 0.12116640554262811,
+   "within_condition": -0.016255992536215423,
+   "within_condition_ctrl_outdis": 0.060173297854136845,
+   "p_one_sided": 0.7662337662337663,
+   "mean_agreement": 0.4479166666666667
+  },
+  "emb": {
+   "raw": 0.2970324748980431,
+   "within_condition": 0.13233481618741186,
+   "within_condition_ctrl_outdis": 0.13008327639207998,
+   "p_one_sided": 0.962037962037962,
+   "mean_agreement": 0.26406250000000003
+  },
+  "enc0": {
+   "raw": 0.24552825709000436,
+   "within_condition": 0.07189102257824716,
+   "within_condition_ctrl_outdis": 0.10044573264975494,
+   "p_one_sided": 0.8981018981018981,
+   "mean_agreement": 0.4666666666666666
+  },
+  "enc1": {
+   "raw": -0.04393557557193634,
+   "within_condition": -0.18462999226728316,
+   "within_condition_ctrl_outdis": 0.022319170974950682,
+   "p_one_sided": 0.6123876123876124,
+   "mean_agreement": 0.5291666666666667
+  },
+  "enc2": {
+   "raw": -0.2165769106369621,
+   "within_condition": -0.26525643770296353,
+   "within_condition_ctrl_outdis": -0.02728436681675871,
+   "p_one_sided": 0.36063936063936064,
+   "mean_agreement": 0.65625
+  },
+  "enc3": {
+   "raw": -0.0934951106556528,
+   "within_condition": -0.05445600966079835,
+   "within_condition_ctrl_outdis": 0.09178515952956526,
+   "p_one_sided": 0.9100899100899101,
+   "mean_agreement": 0.6473958333333333
+  }
+ }
+}

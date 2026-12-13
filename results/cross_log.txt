@@ -1,0 +1,7 @@
+Poseidon-B vs DPOT-S     cka/mean: 0.78/0.21  cka/grid4: 0.57/0.33  rsa_partial_pixels/mean: 0.73/0.21  rsa_partial_pixels/grid4: 0.22/0.43  mutual_knn/mean: 0.34/0.16  mutual_knn/grid4: 0.62/0.22
+Poseidon-B vs DPOT-Ti    cka/mean: 0.78/0.22  cka/grid4: 0.74/0.48  rsa_partial_pixels/mean: 0.82/0.11  rsa_partial_pixels/grid4: 0.48/0.27  mutual_knn/mean: 0.33/0.17  mutual_knn/grid4: 0.67/0.30
+Poseidon-B vs DPOT-M     cka/mean: 0.76/0.21  cka/grid4: 0.57/0.33  rsa_partial_pixels/mean: 0.72/0.21  rsa_partial_pixels/grid4: 0.28/0.43  mutual_knn/mean: 0.33/0.16  mutual_knn/grid4: 0.65/0.22
+DPOT-Ti vs DPOT-S        cka/mean: 0.98/0.95  cka/grid4: 0.89/0.92  rsa_partial_pixels/mean: 0.98/0.94  rsa_partial_pixels/grid4: 0.91/0.89  mutual_knn/mean: 0.64/0.66  mutual_knn/grid4: 0.83/0.64
+DPOT-S vs DPOT-M         cka/mean: 0.96/0.96  cka/grid4: 0.98/0.91  rsa_partial_pixels/mean: 0.95/0.94  rsa_partial_pixels/grid4: 0.96/0.89  mutual_knn/mean: 0.69/0.66  mutual_knn/grid4: 0.83/0.65
+errors: {'dpot-M': 0.182, 'dpot-S-shuf0': 0.934, 'dpot-S': 0.172, 'dpot-Ti-shuf0': 1.26, 'dpot-Ti': 0.156, 'poseidon-B-shuf0': 1.18, 'poseidon-B': 0.125, 'poseidon-L': 0.67, 'poseidon-T-shuf0': 1.26, 'poseidon-T': 0.409} persistence 0.277
+share of specs with trained < shuffled: 0.13333333333333333
