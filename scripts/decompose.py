@@ -10,7 +10,18 @@ groups, the spectrum is removed by group-centring instead, which is exact. Featu
 to N x N Gram factors (CKA, centring and regression residuals are unchanged), which makes this fast.
 
 Usage: python scripts/decompose.py STIMULI FEATURE_DIR OUT_JSON [n_perm]
+       [--pcs 10,40,20] [--kernel] [--subset low|high]
+
+--pcs     principal components used for spectrum, coarse field and 2D spectrum (sensitivity).
+          Default 10,40,20 (70 regressors for N = 192). Until 13 Dec 2026 the default was 10,60,40
+          (110 regressors, more than N/2); the total is now capped at N/2.
+--kernel  adds "minus_all_kernel": all three descriptions removed by RBF kernel ridge regression
+          (nonlinear), ridge strength chosen per feature matrix by exact leave-one-out error.
+--subset  keep only the stimuli with below-median (low) or above-median (high) mean prediction
+          error of Poseidon-B and DPOT-S (tests whether convergence just tracks accuracy;
+          not for spectrum-matched groups).
 """
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -22,11 +33,39 @@ import torch.nn.functional as Fn
 from platonic_pde.metrics import linear_cka
 from platonic_pde.ns2d import Grid, vorticity_from_velocity
 
-stim, feat_dir, out_path = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
-n_perm = int(sys.argv[4]) if len(sys.argv) > 4 else 100
-S = np.load(stim)
+ap = argparse.ArgumentParser()
+ap.add_argument("stim")
+ap.add_argument("feat_dir")
+ap.add_argument("out_path")
+ap.add_argument("n_perm", nargs="?", type=int, default=100)
+ap.add_argument("--pcs", default="10,40,20")
+ap.add_argument("--kernel", action="store_true")
+ap.add_argument("--subset", choices=["low", "high"], default=None)
+args = ap.parse_args()
+stim, feat_dir, out_path, n_perm = args.stim, Path(args.feat_dir), args.out_path, args.n_perm
+K_SPEC, K_COARSE, K_2D = (int(x) for x in args.pcs.split(","))
+S = dict(np.load(stim))
+idx_keep = None
+if args.subset:
+    if "group" in S:
+        raise SystemExit("--subset is not defined for spectrum-matched groups")
+
+    def _err(name):
+        d = np.load(Path(feat_dir) / f"{name}.npz")
+        tu, tv = S["u_tgt"], S["v_tgt"]
+        return np.sqrt(((d["pred_u"].astype(np.float64) - tu) ** 2 + (d["pred_v"].astype(np.float64) - tv) ** 2).mean((1, 2))
+                       / (tu**2 + tv**2).mean((1, 2)))
+
+    e = 0.5 * (_err("poseidon-B") + _err("dpot-S"))
+    med = np.median(e)
+    idx_keep = np.where(e <= med)[0] if args.subset == "low" else np.where(e > med)[0]
+    S = {k: (v[idx_keep] if hasattr(v, "shape") and v.ndim > 0 and v.shape[0] == len(e) else v) for k, v in S.items()}
 N = len(S["nu"])
-groups = S["group"] if "group" in S.files else None
+groups = S["group"] if "group" in S else None
+if K_SPEC + K_COARSE + K_2D > N / 2:
+    raise SystemExit(f"--pcs {args.pcs}: {K_SPEC + K_COARSE + K_2D} regressors for N = {N} stimuli; "
+                     f"keep the total at or below N/2 = {N // 2}, otherwise the regression removes almost "
+                     "everything and CKA of the residuals is meaningless")
 rng = np.random.default_rng(0)
 
 
@@ -77,18 +116,46 @@ kk = np.fft.fftfreq(n, 1 / n)
 sel = np.abs(kk) <= 8
 ek = (np.abs(np.fft.fft2(S["u_in"].astype(float))) ** 2 + np.abs(np.fft.fft2(S["v_in"].astype(float))) ** 2) / n**4
 spec2d = np.log(ek[:, sel][:, :, sel].reshape(N, -1) + 1e-14)
-Zs = pcs(spec, 10)
+Zs = pcs(spec, K_SPEC)
 if groups is not None:
     remove_spec = center_groups
-    Zc = pcs(center_groups(coarse), 60)
-    Z2 = pcs(resid(center_groups(spec2d), Zc), 40)
+    Zc = pcs(center_groups(coarse), K_COARSE)
+    Z2 = pcs(resid(center_groups(spec2d), Zc), K_2D)
 else:
     remove_spec = lambda X: resid(X, Zs)  # noqa: E731
-    Zc = pcs(resid(coarse, Zs), 60)
-    Z2 = pcs(resid(resid(spec2d, Zs), Zc), 40)
+    Zc = pcs(resid(coarse, Zs), K_COARSE)
+    Z2 = pcs(resid(resid(spec2d, Zs), Zc), K_2D)
 PREP = {"raw": lambda X: X, "minus_spectrum": remove_spec,
         "minus_spectrum_and_coarse": lambda X: resid(remove_spec(X), Zc),
         "minus_spectrum_coarse_2dspec": lambda X: resid(resid(remove_spec(X), Zc), Z2)}
+
+if args.kernel:
+    # RBF kernel on all three descriptions (standardised principal components), nonlinear removal
+    D = np.column_stack([pcs(spec, K_SPEC), pcs(coarse, K_COARSE), pcs(spec2d, K_2D)])
+    if groups is not None:
+        D = np.column_stack([center_groups(pcs(coarse, K_COARSE)), center_groups(pcs(spec2d, K_2D))])
+    D = (D - D.mean(0)) / (D.std(0) + 1e-12)
+    sq = ((D[:, None] - D[None]) ** 2).sum(-1)
+    KER = np.exp(-sq / np.median(sq[sq > 0]))
+    w_k, Q_k = np.linalg.eigh(KER)
+    w_k = np.clip(w_k, 0, None)
+    LAMBDAS = np.mean(np.diag(KER)) * np.logspace(-3, 1, 9)
+
+    def kernel_resid(X):
+        X = remove_spec(X) if groups is not None else X
+        X = X - X.mean(0)
+        best_r, best_loo = None, np.inf
+        QtX = Q_k.T @ X
+        for lam in LAMBDAS:
+            h = w_k / (w_k + lam)
+            R = X - Q_k @ (h[:, None] * QtX)          # (I - H) X
+            dH = (Q_k**2) @ h                          # diag(H)
+            loo = ((R / (1 - dH)[:, None]) ** 2).sum()
+            if loo < best_loo:
+                best_r, best_loo = R, loo
+        return best_r
+
+    PREP["minus_all_kernel"] = kernel_resid
 
 
 def perm():
@@ -102,9 +169,11 @@ def perm():
 
 
 def load(name):
-    d = np.load(feat_dir / f"{name}.npz")
-    layers = sorted({k.rsplit("__", 1)[0] for k in d.files if "__" in k} - {"emb", "tagg"})
-    return {f"{L}__{p}": gram_factor(d[f"{L}__{p}"]) for L in layers for p in ("mean", "grid4") if f"{L}__{p}" in d.files}, d
+    d = dict(np.load(feat_dir / f"{name}.npz"))
+    if idx_keep is not None:
+        d = {k: v[idx_keep] for k, v in d.items() if hasattr(v, "shape") and v.ndim > 0}
+    layers = sorted({k.rsplit("__", 1)[0] for k in d if "__" in k} - {"emb", "tagg"})
+    return {f"{L}__{p}": gram_factor(d[f"{L}__{p}"]) for L in layers for p in ("mean", "grid4") if f"{L}__{p}" in d}, d
 
 
 def best(A, B, pool, prep, p=None):
@@ -121,7 +190,8 @@ pairs = [(a, b) for a, b in [("poseidon-B", "dpot-S"), ("poseidon-B", "dpot-Ti")
                              ("dpot-S", "walrus"), ("dpot-S", "gphyt")]
          if a in available and b in available]
 F = {}
-out = {"stimuli": stim, "n": int(N), "grouped": groups is not None, "pairs": {}, "describe_by": {}}
+out = {"stimuli": stim, "n": int(N), "grouped": groups is not None, "pairs": {}, "describe_by": {},
+       "options": {"pcs": args.pcs, "kernel": args.kernel, "subset": args.subset}}
 tu, tv = S["u_tgt"], S["v_tgt"]
 den = (tu**2 + tv**2).mean()
 out["persistence_error"] = float(np.sqrt(((S["u_in"] - tu) ** 2 + (S["v_in"] - tv) ** 2).mean() / den))

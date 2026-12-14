@@ -32,12 +32,13 @@ image = (
     .add_local_python_source("platonic_pde")
     .add_local_dir("scripts", remote_path="/root/scripts")
 )
-BASE_SEED = {"v2": 2026, "spec": 7, "forced": 11, "forced_rot": 13, "forced_k21": 17}
+BASE_SEED = {"v2": 2026, "spec": 7, "forced": 11, "forced_rot": 13, "forced_k21": 17, "decay_matched": 19}
 MAKE = {"v2": ["/root/scripts/make_stimuli.py", "--history"],
         "spec": ["/root/scripts/make_spectrum_stimuli.py"],
         "forced": ["/root/scripts/make_forced_stimuli.py"],
         "forced_rot": ["/root/scripts/make_forced_stimuli.py", "--rotated"],
-        "forced_k21": ["/root/scripts/make_forced_stimuli.py", "--kvec", "2,1"]}
+        "forced_k21": ["/root/scripts/make_forced_stimuli.py", "--kvec", "2,1"],
+        "decay_matched": ["/root/scripts/make_forced_stimuli.py", "--no-forcing"]}
 MODELS = ["poseidon-B", "poseidon-B-shuf0", "dpot-Ti", "dpot-S", "dpot-Ti-shuf0", "dpot-S-shuf0"]
 # abs-sum of u_in[:8] and v_tgt[-8:] of the reference (seed 0) files, to prove reproducibility
 CHECKSUMS = {"v2": (37982.514988024035, 11892.01248226757), "spec": (41333.46679628926, 11205.572205346314)}
@@ -104,10 +105,40 @@ def run_set(set_name: str, seed: int) -> str:
     return out_json.read_text()
 
 
+@app.function(image=image, cpu=8, memory=32768, timeout=3 * 3600, volumes={"/vol": vol})
+def analyse(set_name: str, seed: int, flags: str) -> str:
+    """Re-run scripts/decompose.py with extra flags on features already in the volume (no re-extraction)."""
+    import shlex
+
+    root = Path(f"/vol/runs/seed{seed}")
+    stim = root / "data" / f"stimuli_{set_name}.npz"
+    feats = root / "data" / f"features_{set_name}"
+    if not feats.exists():
+        raise RuntimeError(f"no features for {set_name} seed {seed}: run the pipeline for this set first")
+    out_json = Path("/tmp/analysis.json")
+    sh(["/root/scripts/decompose.py", str(stim), str(feats), str(out_json), "100", *shlex.split(flags)], "/root")
+    return out_json.read_text()
+
+
 @app.local_entrypoint()
-def main(sets: str = "v2,spec,forced", seeds: str = "0,1,2", smoke_test: bool = False, smoke: bool = False):
+def main(sets: str = "v2,spec,forced", seeds: str = "0,1,2", smoke_test: bool = False, smoke: bool = False,
+         analysis: str = "", tag: str = ""):
     if smoke or smoke_test:
         print(globals()["smoke"].remote())
+        return
+    if analysis:
+        if not tag:
+            raise SystemExit("--analysis needs --tag (output folder name)")
+        jobs = [(s, int(k), analysis) for k in seeds.split(",") for s in sets.split(",")]
+        out_dir = Path("results/analysis") / tag
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for (s, k, _), res in zip(jobs, analyse.starmap(jobs, return_exceptions=True)):
+            if isinstance(res, Exception):
+                print(f"FAILED {s} seed {k}: {res}")
+                continue
+            (out_dir / f"{s}_seed{k}.json").write_text(res)
+            print(f"saved {out_dir / f'{s}_seed{k}.json'}")
+        subprocess.run(["python", "scripts/summarize_pipeline.py", str(out_dir)], check=False)
         return
     print(prefetch.remote())
     jobs = [(s, int(k)) for k in seeds.split(",") for s in sets.split(",")]

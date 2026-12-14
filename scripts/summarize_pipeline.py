@@ -1,11 +1,12 @@
-"""Summarise results/pipeline/<set>_seed<k>.json across seeds (mean and range)."""
+"""Summarise <dir>/<set>_seed<k>.json across seeds (mean and range). Default dir: results/pipeline."""
 import json
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 rows = defaultdict(lambda: defaultdict(list))
 errors = defaultdict(lambda: defaultdict(list))
-for f in sorted(Path("results/pipeline").glob("*_seed*.json")):
+for f in sorted(Path(sys.argv[1] if len(sys.argv) > 1 else "results/pipeline").glob("*_seed*.json")):
     set_name = f.stem.rsplit("_seed", 1)[0]
     r = json.loads(f.read_text())
     errors[set_name]["persistence"].append(r["persistence_error"])
