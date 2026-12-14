@@ -35,7 +35,7 @@ image = (
     .add_local_python_source("platonic_pde")
     .add_local_dir("scripts", remote_path="/root/scripts")
 )
-BASE_SEED = {"v2": 2026, "spec": 7, "forced": 11, "forced_rot": 13, "forced_k21": 17, "decay_matched": 19}
+BASE_SEED = {"v2": 2026, "spec": 7, "forced": 11, "forced_rot": 13, "forced_k21": 17, "decay_matched": 11}  # same seed as forced: paired comparison, same initial conditions
 MAKE = {"v2": ["/root/scripts/make_stimuli.py", "--history"],
         "spec": ["/root/scripts/make_spectrum_stimuli.py"],
         "forced": ["/root/scripts/make_forced_stimuli.py"],

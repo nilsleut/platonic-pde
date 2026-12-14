@@ -179,10 +179,11 @@ def load(name):
 
 
 def best(A, B, pool, prep, p=None):
+    """Permutation null: B's raw rows are permuted first and the descriptions are then removed
+    from the permuted B, so the null lives in the same residual space as the trained value.
+    (Until 14 Dec 2026 the rows were permuted after removal, which made the null too low.)"""
     Ak = [prep(v) for k, v in A.items() if k.endswith(pool)]
-    Bk = [prep(v) for k, v in B.items() if k.endswith(pool)]
-    if p is not None:
-        Bk = [b[p] for b in Bk]
+    Bk = [prep(v if p is None else v[p]) for k, v in B.items() if k.endswith(pool)]
     return float(np.mean([max(linear_cka(a, b) for b in Bk) for a in Ak]))
 
 
