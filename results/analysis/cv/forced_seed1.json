@@ -1,0 +1,235 @@
+{
+ "stimuli": "data/seed1/stimuli_forced.npz",
+ "n": 192,
+ "grouped": false,
+ "pairs": {
+  "poseidon-B vs dpot-S": {
+   "mean/raw": {
+    "trained": 0.48072556138936773,
+    "shuffled": 0.08942969462364458,
+    "null95": null
+   },
+   "mean/minus_spectrum": {
+    "trained": 0.31877198929968914,
+    "shuffled": 0.06273680660386846,
+    "null95": 0.029130277070844937
+   },
+   "mean/minus_spectrum_and_coarse": {
+    "trained": 0.3613666172447476,
+    "shuffled": 0.08815888193652796,
+    "null95": 0.03500683611191769
+   },
+   "mean/minus_spectrum_coarse_2dspec": {
+    "trained": 0.19540207940308923,
+    "shuffled": 0.08228002167277751,
+    "null95": 0.037665781112940847
+   },
+   "mean/minus_all_cv_linear": {
+    "trained": 0.19351385915832525,
+    "shuffled": 0.10398625970625414,
+    "null95": 0.059989156896520845
+   },
+   "mean/minus_all_cv_kernel": {
+    "trained": 0.28106355819958395,
+    "shuffled": 0.04268830935012201,
+    "null95": 0.033659679636837636
+   },
+   "grid4/raw": {
+    "trained": 0.9385290840686975,
+    "shuffled": 0.48207910567198364,
+    "null95": null
+   },
+   "grid4/minus_spectrum": {
+    "trained": 0.9435361090791372,
+    "shuffled": 0.5108330768131908,
+    "null95": 0.06082407788337465
+   },
+   "grid4/minus_spectrum_and_coarse": {
+    "trained": 0.5439748082075139,
+    "shuffled": 0.2633793946242457,
+    "null95": 0.11781512374369842
+   },
+   "grid4/minus_spectrum_coarse_2dspec": {
+    "trained": 0.560436983435145,
+    "shuffled": 0.29521277647692246,
+    "null95": 0.14129682554018483
+   },
+   "grid4/minus_all_cv_linear": {
+    "trained": 0.5906585115432703,
+    "shuffled": 0.33085239307696845,
+    "null95": 0.1713640093651271
+   },
+   "grid4/minus_all_cv_kernel": {
+    "trained": 0.7345615009987096,
+    "shuffled": 0.161661572379369,
+    "null95": 0.0767367304778944
+   }
+  },
+  "poseidon-B vs dpot-Ti": {
+   "mean/raw": {
+    "trained": 0.4918904927697614,
+    "shuffled": 0.05981361838132983,
+    "null95": null
+   },
+   "mean/minus_spectrum": {
+    "trained": 0.2243975971652172,
+    "shuffled": 0.04165580443365184,
+    "null95": 0.029531525148904166
+   },
+   "mean/minus_spectrum_and_coarse": {
+    "trained": 0.24883916766939257,
+    "shuffled": 0.07193695497093462,
+    "null95": 0.03262613555826566
+   },
+   "mean/minus_spectrum_coarse_2dspec": {
+    "trained": 0.19634577897913208,
+    "shuffled": 0.07251921139743778,
+    "null95": 0.042569234241529766
+   },
+   "mean/minus_all_cv_linear": {
+    "trained": 0.1852183658764276,
+    "shuffled": 0.07619779616576355,
+    "null95": 0.04954303776702044
+   },
+   "mean/minus_all_cv_kernel": {
+    "trained": 0.2946143830267067,
+    "shuffled": 0.027472422453662822,
+    "null95": 0.025809342793952427
+   },
+   "grid4/raw": {
+    "trained": 0.9364490556631839,
+    "shuffled": 0.5768088932337624,
+    "null95": null
+   },
+   "grid4/minus_spectrum": {
+    "trained": 0.9686093859473612,
+    "shuffled": 0.6048553612262219,
+    "null95": 0.06457650285895232
+   },
+   "grid4/minus_spectrum_and_coarse": {
+    "trained": 0.6022298722285186,
+    "shuffled": 0.23069744529943637,
+    "null95": 0.1261168920032168
+   },
+   "grid4/minus_spectrum_coarse_2dspec": {
+    "trained": 0.626488882514514,
+    "shuffled": 0.2602787455924428,
+    "null95": 0.15420495096714157
+   },
+   "grid4/minus_all_cv_linear": {
+    "trained": 0.6569747614997654,
+    "shuffled": 0.29310369801769853,
+    "null95": 0.18333411338286823
+   },
+   "grid4/minus_all_cv_kernel": {
+    "trained": 0.7866263401556108,
+    "shuffled": 0.1947648755376597,
+    "null95": 0.08349638080649616
+   }
+  },
+  "dpot-Ti vs dpot-S": {
+   "mean/raw": {
+    "trained": 0.9563842445856015,
+    "shuffled": 0.857113127819114,
+    "null95": null
+   },
+   "mean/minus_spectrum": {
+    "trained": 0.7343426842955022,
+    "shuffled": 0.6878743818836455,
+    "null95": 0.03199090748554013
+   },
+   "mean/minus_spectrum_and_coarse": {
+    "trained": 0.6766781600876794,
+    "shuffled": 0.6816970417397276,
+    "null95": 0.039695983320619445
+   },
+   "mean/minus_spectrum_coarse_2dspec": {
+    "trained": 0.6841979438052239,
+    "shuffled": 0.6963743568129999,
+    "null95": 0.04966740533501926
+   },
+   "mean/minus_all_cv_linear": {
+    "trained": 0.6881671917475264,
+    "shuffled": 0.6971603343965176,
+    "null95": 0.04543495125863318
+   },
+   "mean/minus_all_cv_kernel": {
+    "trained": 0.7982037950805929,
+    "shuffled": 0.7490550959960658,
+    "null95": 0.023089984955350685
+   },
+   "grid4/raw": {
+    "trained": 0.9667264556334534,
+    "shuffled": 0.9185572610144428,
+    "null95": null
+   },
+   "grid4/minus_spectrum": {
+    "trained": 0.980547300338548,
+    "shuffled": 0.9207888098993278,
+    "null95": 0.06412433978858985
+   },
+   "grid4/minus_spectrum_and_coarse": {
+    "trained": 0.8206829240490794,
+    "shuffled": 0.8962489133647793,
+    "null95": 0.14839622834046862
+   },
+   "grid4/minus_spectrum_coarse_2dspec": {
+    "trained": 0.8354376189060055,
+    "shuffled": 0.9007473420429366,
+    "null95": 0.16547475306591947
+   },
+   "grid4/minus_all_cv_linear": {
+    "trained": 0.8478834210582729,
+    "shuffled": 0.9028086780066423,
+    "null95": 0.19753203271190123
+   },
+   "grid4/minus_all_cv_kernel": {
+    "trained": 0.866234294466037,
+    "shuffled": 0.8936559741306483,
+    "null95": 0.09164916588321613
+   }
+  }
+ },
+ "describe_by": {
+  "dpot-S": {
+   "spectrum_cka_mean": 0.682949666839599,
+   "coarse_cka_grid4": 0.9673998152167057
+  },
+  "dpot-S-shuf0": {
+   "spectrum_cka_mean": 0.40840485305174223,
+   "coarse_cka_grid4": 0.5083326104605979
+  },
+  "dpot-Ti": {
+   "spectrum_cka_mean": 0.6865765270158524,
+   "coarse_cka_grid4": 0.9845813117390151
+  },
+  "dpot-Ti-shuf0": {
+   "spectrum_cka_mean": 0.4316284737987385,
+   "coarse_cka_grid4": 0.6045684777352776
+  },
+  "poseidon-B": {
+   "spectrum_cka_mean": 0.3362683117495642,
+   "coarse_cka_grid4": 0.9649307086732939
+  },
+  "poseidon-B-shuf0": {
+   "spectrum_cka_mean": 0.14235415823956735,
+   "coarse_cka_grid4": 0.9283840550029065
+  }
+ },
+ "options": {
+  "pcs": "10,40,20",
+  "kernel": false,
+  "subset": null,
+  "coarse_res": 4,
+  "cv": true
+ },
+ "persistence_error": 0.33811527490615845,
+ "errors": {
+  "dpot-S": 0.13081545283973656,
+  "dpot-S-shuf0": 0.9692192835880541,
+  "dpot-Ti": 0.12062646688117229,
+  "dpot-Ti-shuf0": 1.253233970665984,
+  "poseidon-B": 0.06726382201821302,
+  "poseidon-B-shuf0": 1.094779047738977
+ }
+}
