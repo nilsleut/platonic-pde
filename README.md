@@ -3,52 +3,52 @@
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: 13 Dec 2026. Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does not pass the
-plausibility check on these flows (see below). Stimuli, extraction and analysis run on Modal
-(`scripts/modal_pipeline.py`); 3 stimulus seeds per set.
+Status: 14 Dec 2026, work in progress. Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does
+not pass the plausibility check on these flows (see below). Stimuli, extraction and analysis run on
+Modal (`scripts/modal_pipeline.py`); 3 stimulus seeds per set.
 
-## Main result
+## Main result (current state)
 
-**Whether physics foundation models converge beyond classical descriptions of a flow depends on
-the physical regime.** In forced turbulence, Poseidon and DPOT (different architectures, different
-training data) share representational structure that the energy spectrum, the coarse-grained field
-and the anisotropic low-k spectrum do not explain. In decaying turbulence they do not: there, their
-strong raw agreement (CKA 0.77 vs 0.18 for weight-shuffled controls) is almost entirely those
-classical descriptions.
+1. **Raw convergence is mostly classical.** Poseidon and DPOT agree strongly (CKA 0.77 vs 0.18 for
+   weight-shuffled controls), but in decaying turbulence that agreement is almost entirely the energy
+   spectrum and the coarse-grained field.
+2. **Beyond those descriptions, agreement depends on the flow state, not on forcing.** In smooth,
+   late-time flows (low amplitude, viscosity 1e-4/1e-5, t = 12) the two architectures share structure
+   that the radial spectrum, the coarse 4x4 field and the anisotropic low-k spectrum, removed
+   linearly, do not explain. This holds with forcing (three different forcings) and **without** it
+   (`decay_matched`: same flows, same protocol, no forcing). It is not driven by prediction accuracy
+   (both halves of a median split pass) and does not depend on the number of principal components.
+   In the earlier decaying sets (`v2`, `spec`) it is absent.
+3. **Open.** (a) Which difference between `v2` and `decay_matched` switches it on: amplitude,
+   time, viscosity or the adapter. (b) Whether the shared residual is just field structure at a finer
+   resolution than 4x4. (c) A nonlinear (kernel) removal does not separate the sets cleanly; its
+   ridge strength is chosen per feature matrix, which may be an artefact, under review.
 
 Agreement left after removing all three descriptions (best-match linear CKA, Poseidon-B vs DPOT-S,
-mean [min-max] over 3 seeds):
+mean over 3 seeds; principal components 10/40/20; permutation null corrected on 14 Dec 2026):
 
-| Stimulus set | Regime | 4x4-pooled: trained | shuffled control | null 95 % | mean-pooled: trained | shuffled control | null 95 % |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `v2` | decaying | 0.24 [0.23-0.25] | 0.35 | 0.08 | 0.08 [0.04-0.11] | 0.13 | 0.03 |
-| `spec` | decaying, spectrum-matched | 0.29 [0.28-0.30] | 0.37 | 0.09 | 0.07 [0.05-0.09] | 0.07 | 0.04 |
-| `forced` | forced (DPOT's training forcing) | **0.55** [0.52-0.59] | 0.33 | 0.15 | **0.21** [0.14-0.28] | 0.09 | 0.04 |
-| `forced_rot` | forced, rotated 90° (unseen by DPOT) | **0.53** [0.51-0.56] | 0.34 | 0.15 | **0.23** [0.16-0.35] | 0.07 | 0.04 |
+| Stimulus set | Flows | 4x4-pooled: trained / shuffled / null 95 % | mean-pooled: trained / shuffled / null 95 % |
+| --- | --- | --- | --- |
+| `v2` | decaying, amplitude 0.4, t = 4 | 0.21 / 0.30 / 0.09 | 0.08 / 0.11 / 0.03 |
+| `spec` | decaying, spectrum-matched groups | 0.24 / 0.31 / 0.07 | 0.06 / 0.05 / 0.05 |
+| `decay_matched` | decaying, amplitude 0.1, t = 12, no forcing | **0.56** / 0.31 / 0.17 | **0.23** / 0.08 / 0.04 |
+| `forced` | same, with DPOT's training forcing | **0.53** / 0.30 / 0.14 | **0.22** / 0.09 / 0.05 |
+| `forced_rot` | same, forcing rotated 90° | **0.51** / 0.30 / 0.13 | **0.23** / 0.06 / 0.05 |
+| `forced_k21` | same, forcing at another wavenumber | **0.57** / 0.31 / 0.17 | **0.18** / 0.05 / 0.04 |
 
 ![Agreement left after removing all three classical descriptions, per stimulus set](results/fig6_regimes.png)
 
-*Poseidon-B vs DPOT-S, best-match linear CKA after removing the radial spectrum, the coarse 4x4
-field and the anisotropic low-k spectrum. Bars: mean over 3 stimulus seeds; dots: single seeds.
-`scripts/plot_regimes.py`.*
-
-- In both forced sets every single check passes: trained exceeds both the control and the null in
-  every seed, for both poolings and for DPOT-Ti and DPOT-S (24 of 24).
-- In the decaying sets trained is at or below the control, with one exception
-  (`spec`, DPOT-Ti, 4x4-pooled: 0.37 vs 0.31, small margin).
-- Not a training-data artefact in the simple sense: rotating the forcing takes DPOT out of its
-  training distribution (error 0.13 -> 0.21 for DPOT-S) without reducing the convergence, and
-  Poseidon never saw forced flows at all. Open: the rotated forcing keeps DPOT's wavenumber; a
-  forcing at another wavenumber (`forced_k21`) is the next control.
-- All models pass the plausibility check (error below persistence) in every set used here.
+*Bars: mean over 3 stimulus seeds; dots: single seeds. All models pass the plausibility check
+(error below persistence) in every set. Until 14 Dec 2026 the permutation null was computed after
+removing the descriptions, which made it slightly too low; all values here use the corrected null.*
 
 Method in one paragraph: own pseudo-spectral 2D Navier-Stokes solver (verified against an exact
 solution); each model gets the flows in its own format (adapters by Navier-Stokes similarity,
 documented below); activations from all layers, mean- and 4x4-pooled; each trained model is
 compared with a copy whose weights are permuted within every tensor; descriptions are removed by
-regression (or exactly, by group-centring, for spectrum-matched groups); significance by a
-permutation null. Details, earlier pilots and negative results (Walrus, Poseidon-T/L at late
-times, a per-stimulus "agreement predicts error" hypothesis) follow below.
+linear regression on their principal components (or exactly, by group-centring, for
+spectrum-matched groups); significance by a permutation null. Earlier stages, superseded claims
+and negative results (Walrus, Poseidon-T/L at late times, "agreement predicts error") follow below.
 
 ## Decaying turbulence: convergence explained by classical descriptions
 
@@ -58,6 +58,10 @@ by the two classical reduced descriptions of a flow, the **energy spectrum** and
 **coarse-grained field**: once both are removed, trained models agree no more than shuffled ones.
 
 ## Second regime: forced turbulence (stimuli "forced", seed 0)
+
+> **Superseded (14 Dec 2026):** the attribution to forcing below no longer holds. The matched
+> control `decay_matched` (same flows, no forcing) converges just as strongly; see «Main result».
+> Numbers in this section use the old decomposition (110 regressors) and the uncorrected null.
 
 192 flows with the FNO vorticity forcing (as in DPOT's pretraining data), viscosities 1e-4 and 1e-5,
 input t = 12 with a 10-frame history at spacing 1.0, target t = 13. Adapters: DPOT native (spacing
