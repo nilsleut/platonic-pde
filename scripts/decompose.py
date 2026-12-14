@@ -22,6 +22,17 @@ Usage: python scripts/decompose.py STIMULI FEATURE_DIR OUT_JSON [n_perm]
 --subset  keep only the stimuli with below-median (low) or above-median (high) mean prediction
           error of Poseidon-B and DPOT-S (tests whether convergence just tracks accuracy;
           not for spectrum-matched groups).
+Leak test for the cross-validated kernel row (Block T, all need --cv; without them the output is unchanged):
+--surrogate           replace every feature matrix by a surrogate that shares nothing beyond the descriptions:
+                      in-sample RBF kernel-ridge fit of the features from the descriptions (lambda by LOO),
+                      plus independent Gaussian noise (own seed per model) whose variance per column equals
+                      the column's residual variance after minus_all_cv_kernel. Any agreement above the null
+                      left after minus_all_cv_kernel is then an artefact of the method.
+--rownorm             adds the diagnostic row minus_all_cv_kernel_rownorm (each residual row scaled to norm 1)
+                      and "leverage": Spearman correlations of per-stimulus residual norms (Poseidon-B, DPOT-S,
+                      4x4) with each other and with outlyingness in description space (mean distance to the
+                      5 nearest neighbours in the standardised description PCs).
+--kernel-width-mult   RBF bandwidth multiplier for the cross-validated kernel (default 1; 0.5 and 2 for T3).
 """
 import argparse
 import json
@@ -51,7 +62,12 @@ ap.add_argument("--cv", action="store_true",
 ap.add_argument("--coarse-res", type=int, default=4,
                 help="resolution of the coarse-grained field that is removed (4 = 4x4, 8 = 8x8, 16 = 16x16); "
                      "the number of its principal components stays --pcs[1]")
+ap.add_argument("--surrogate", action="store_true", help="leak test: surrogate features (see docstring)")
+ap.add_argument("--rownorm", action="store_true", help="diagnostic row minus_all_cv_kernel_rownorm and leverage stats")
+ap.add_argument("--kernel-width-mult", type=float, default=1.0, help="RBF bandwidth multiplier for the --cv kernel")
 args = ap.parse_args()
+if (args.surrogate or args.rownorm or args.kernel_width_mult != 1.0) and not args.cv:
+    raise SystemExit("--surrogate, --rownorm and --kernel-width-mult need --cv")
 stim, feat_dir, out_path, n_perm = args.stim, Path(args.feat_dir), args.out_path, args.n_perm
 K_SPEC, K_COARSE, K_2D = (int(x) for x in args.pcs.split(","))
 S = dict(np.load(stim))
@@ -177,7 +193,10 @@ if args.cv:
     _Dcv = (_Dcv - _Dcv.mean(0)) / (_Dcv.std(0) + 1e-12)
     _folds = np.array_split(np.random.default_rng(123).permutation(N), 10)
     _sq = ((_Dcv[:, None] - _Dcv[None]) ** 2).sum(-1)
-    _Kfull = np.exp(-_sq / np.median(_sq[_sq > 0]))
+    _bw2 = np.median(_sq[_sq > 0])
+    if args.kernel_width_mult != 1.0:
+        _bw2 = _bw2 * args.kernel_width_mult**2  # bandwidth x m  ->  squared bandwidth x m^2
+    _Kfull = np.exp(-_sq / _bw2)
 
     def _cv_resid(X, kind):
         X = remove_spec(X) if groups is not None else X
@@ -208,6 +227,31 @@ if args.cv:
 
     PREP["minus_all_cv_linear"] = lambda X: _cv_resid(X, "linear")
     PREP["minus_all_cv_kernel"] = lambda X: _cv_resid(X, "kernel")
+    if args.rownorm:
+        def _rownorm(X):
+            R = _cv_resid(X, "kernel")
+            return R / (np.linalg.norm(R, axis=1, keepdims=True) + 1e-12)
+
+        PREP["minus_all_cv_kernel_rownorm"] = _rownorm
+
+    def _surrogate(X, srng):
+        """In-sample kernel-ridge fit from the descriptions (lambda by exact LOO) plus independent noise
+        with the per-column residual variance of the real features after minus_all_cv_kernel."""
+        Xs = remove_spec(X) if groups is not None else X - X.mean(0)
+        base = X - Xs                                        # column means (or group means: the spectrum part)
+        w, Q = np.linalg.eigh(_Kfull)
+        w = np.clip(w, 0, None)
+        QtX = Q.T @ Xs
+        best_loo, best_fit = np.inf, None
+        for lam in np.mean(np.diag(_Kfull)) * np.logspace(-3, 1, 9):
+            h = w / (w + lam)
+            fit = Q @ (h[:, None] * QtX)
+            dH = (Q**2) @ h
+            loo = (((Xs - fit) / (1 - dH)[:, None]) ** 2).sum()
+            if loo < best_loo:
+                best_loo, best_fit = loo, fit
+        sd = _cv_resid(X, "kernel").std(0)
+        return base + best_fit + srng.normal(size=X.shape) * sd
 
 
 def perm():
@@ -245,6 +289,11 @@ pairs = [(a, b) for a, b in [("poseidon-B", "dpot-S"), ("poseidon-B", "dpot-Ti")
 F = {}
 out = {"stimuli": stim, "n": int(N), "grouped": groups is not None, "pairs": {}, "describe_by": {},
        "options": {"pcs": args.pcs, "kernel": args.kernel, "subset": args.subset, "coarse_res": args.coarse_res, "cv": args.cv}}
+for _opt in ("surrogate", "rownorm"):
+    if getattr(args, _opt):
+        out["options"][_opt] = True
+if args.kernel_width_mult != 1.0:
+    out["options"]["kernel_width_mult"] = args.kernel_width_mult
 tu, tv = S["u_tgt"], S["v_tgt"]
 den = (tu**2 + tv**2).mean()
 out["persistence_error"] = float(np.sqrt(((S["u_in"] - tu) ** 2 + (S["v_in"] - tv) ** 2).mean() / den))
@@ -257,6 +306,27 @@ for m in sorted(available):
         "coarse_cka_grid4": max(linear_cka(remove_spec(v), remove_spec(coarse)) for k, v in F[m].items() if k.endswith("grid4")),
     }
 print("persistence", round(out["persistence_error"], 3), "errors", {k: round(v, 3) for k, v in out["errors"].items()}, flush=True)
+if args.rownorm and {"poseidon-B", "dpot-S"} <= set(F):
+    from scipy.stats import spearmanr
+
+    def _resid_norm(m):
+        # per-stimulus residual norm after minus_all_cv_kernel, 4x4 pooling; each layer scaled to unit RMS, then averaged
+        ns = [np.linalg.norm(R, axis=1) for R in (_cv_resid(v, "kernel") for k, v in F[m].items() if k.endswith("grid4"))]
+        return np.mean([x / np.sqrt((x**2).mean()) for x in ns], 0)
+
+    _dd = np.sqrt(((_Dcv[:, None] - _Dcv[None]) ** 2).sum(-1))
+    _outly = np.sort(_dd, 1)[:, 1:6].mean(1)                 # mean distance to the 5 nearest neighbours
+    _np, _nd = _resid_norm("poseidon-B"), _resid_norm("dpot-S")
+    out["leverage"] = {"spearman_normP_normD": float(spearmanr(_np, _nd)[0]),
+                       "spearman_normP_outlying": float(spearmanr(_np, _outly)[0]),
+                       "spearman_normD_outlying": float(spearmanr(_nd, _outly)[0])}
+    print("leverage", {k: round(v, 3) for k, v in out["leverage"].items()}, flush=True)
+if args.surrogate:
+    import zlib
+    for m in F:
+        _srng = np.random.default_rng(zlib.crc32(m.encode()))   # own seed per model
+        F[m] = {k: _surrogate(v, _srng) for k, v in F[m].items()}
+    print("features replaced by surrogates", flush=True)
 for a, b in pairs:
     sa, sb = f"{a}-shuf0", f"{b}-shuf0"
     r = {}
