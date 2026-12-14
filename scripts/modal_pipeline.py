@@ -35,13 +35,15 @@ image = (
     .add_local_python_source("platonic_pde")
     .add_local_dir("scripts", remote_path="/root/scripts")
 )
-BASE_SEED = {"v2": 2026, "spec": 7, "forced": 11, "forced_rot": 13, "forced_k21": 17, "decay_matched": 11}  # same seed as forced: paired comparison, same initial conditions
+BASE_SEED = {"v2": 2026, "spec": 7, "forced": 11, "forced_rot": 13, "forced_k21": 17, "decay_matched": 11, "dm_amp04": 11, "dm_dt04": 11}  # same seed as forced: paired comparison, same initial conditions
 MAKE = {"v2": ["/root/scripts/make_stimuli.py", "--history"],
         "spec": ["/root/scripts/make_spectrum_stimuli.py"],
         "forced": ["/root/scripts/make_forced_stimuli.py"],
         "forced_rot": ["/root/scripts/make_forced_stimuli.py", "--rotated"],
         "forced_k21": ["/root/scripts/make_forced_stimuli.py", "--kvec", "2,1"],
-        "decay_matched": ["/root/scripts/make_forced_stimuli.py", "--no-forcing"]}
+        "decay_matched": ["/root/scripts/make_forced_stimuli.py", "--no-forcing"],
+        "dm_amp04": ["/root/scripts/make_forced_stimuli.py", "--no-forcing", "--amp", "0.4"],
+        "dm_dt04": ["/root/scripts/make_forced_stimuli.py", "--no-forcing", "--spacing", "0.4"]}
 MODELS = ["poseidon-B", "poseidon-B-shuf0", "dpot-Ti", "dpot-S", "dpot-Ti-shuf0", "dpot-S-shuf0"]
 # abs-sum of u_in[:8] and v_tgt[-8:] of the reference (seed 0) files, to prove reproducibility
 CHECKSUMS = {"v2": (37982.514988024035, 11892.01248226757), "spec": (41333.46679628926, 11205.572205346314)}

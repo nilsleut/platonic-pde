@@ -43,6 +43,14 @@ ap.add_argument("n_perm", nargs="?", type=int, default=100)
 ap.add_argument("--pcs", default="10,40,20")
 ap.add_argument("--kernel", action="store_true")
 ap.add_argument("--subset", choices=["low", "high"], default=None)
+ap.add_argument("--cv", action="store_true",
+                help="adds cross-validated removal rows: each stimulus's part explained by the descriptions is "
+                     "predicted by a model fitted on the other folds (10-fold), linear and RBF kernel ridge. "
+                     "Only what the descriptions predict out of sample is removed, so flexible regressors cannot "
+                     "absorb stimulus identity")
+ap.add_argument("--coarse-res", type=int, default=4,
+                help="resolution of the coarse-grained field that is removed (4 = 4x4, 8 = 8x8, 16 = 16x16); "
+                     "the number of its principal components stays --pcs[1]")
 args = ap.parse_args()
 stim, feat_dir, out_path, n_perm = args.stim, Path(args.feat_dir), args.out_path, args.n_perm
 K_SPEC, K_COARSE, K_2D = (int(x) for x in args.pcs.split(","))
@@ -110,7 +118,7 @@ def resid(X, Z):
 g = Grid(S["u_in"].shape[-1])
 w_in = vorticity_from_velocity(S["u_in"].astype(float), S["v_in"].astype(float), g)
 spec = np.log(radial_spectrum(S["u_in"], S["v_in"]) + 1e-14)
-coarse = np.concatenate([Fn.adaptive_avg_pool2d(torch.from_numpy(np.asarray(a, np.float32))[:, None], 4)
+coarse = np.concatenate([Fn.adaptive_avg_pool2d(torch.from_numpy(np.asarray(a, np.float32))[:, None], args.coarse_res)
                          .reshape(N, -1).numpy() for a in (S["u_in"], S["v_in"], w_in)], 1).astype(np.float64)
 # anisotropic 2D power spectrum for |kx|, |ky| <= 8 (the radial spectrum cannot see directions)
 n = S["u_in"].shape[-1]
@@ -157,7 +165,49 @@ if args.kernel:
                 best_r, best_loo = R, loo
         return best_r
 
-    PREP["minus_all_kernel"] = kernel_resid
+    PREP["minus_all_kernel"] = kernel_resid  # IN-SAMPLE: overfits (can absorb stimulus identity). Legacy only;
+                                              # use --cv (minus_all_cv_kernel) for conclusions.
+
+
+
+if args.cv:
+    _Dcv = np.column_stack([pcs(spec, K_SPEC), pcs(coarse, K_COARSE), pcs(spec2d, K_2D)])
+    if groups is not None:
+        _Dcv = np.column_stack([pcs(center_groups(coarse), K_COARSE), pcs(center_groups(spec2d), K_2D)])
+    _Dcv = (_Dcv - _Dcv.mean(0)) / (_Dcv.std(0) + 1e-12)
+    _folds = np.array_split(np.random.default_rng(123).permutation(N), 10)
+    _sq = ((_Dcv[:, None] - _Dcv[None]) ** 2).sum(-1)
+    _Kfull = np.exp(-_sq / np.median(_sq[_sq > 0]))
+
+    def _cv_resid(X, kind):
+        X = remove_spec(X) if groups is not None else X
+        X = X - X.mean(0)
+        R = np.empty_like(X)
+        for te in _folds:
+            tr = np.setdiff1d(np.arange(N), te)
+            if kind == "linear":
+                Z1 = np.column_stack([_Dcv[tr], np.ones(len(tr))])
+                beta, *_ = np.linalg.lstsq(Z1, X[tr], rcond=None)
+                R[te] = X[te] - np.column_stack([_Dcv[te], np.ones(len(te))]) @ beta
+            else:
+                K = _Kfull[np.ix_(tr, tr)]
+                w, Q = np.linalg.eigh(K)
+                w = np.clip(w, 0, None)
+                QtX = Q.T @ X[tr]
+                best_loo, best_h = np.inf, None
+                for lam in np.mean(np.diag(K)) * np.logspace(-3, 1, 9):  # inner LOO on the training fold only
+                    h = w / (w + lam)
+                    Rin = X[tr] - Q @ (h[:, None] * QtX)
+                    dH = (Q**2) @ h
+                    loo = ((Rin / (1 - dH)[:, None]) ** 2).sum()
+                    if loo < best_loo:
+                        best_loo, best_h, best_lam = loo, h, lam
+                alpha = Q @ ((1 / (w + best_lam))[:, None] * QtX)
+                R[te] = X[te] - _Kfull[np.ix_(te, tr)] @ alpha
+        return R
+
+    PREP["minus_all_cv_linear"] = lambda X: _cv_resid(X, "linear")
+    PREP["minus_all_cv_kernel"] = lambda X: _cv_resid(X, "kernel")
 
 
 def perm():
@@ -194,7 +244,7 @@ pairs = [(a, b) for a, b in [("poseidon-B", "dpot-S"), ("poseidon-B", "dpot-Ti")
          if a in available and b in available]
 F = {}
 out = {"stimuli": stim, "n": int(N), "grouped": groups is not None, "pairs": {}, "describe_by": {},
-       "options": {"pcs": args.pcs, "kernel": args.kernel, "subset": args.subset}}
+       "options": {"pcs": args.pcs, "kernel": args.kernel, "subset": args.subset, "coarse_res": args.coarse_res, "cv": args.cv}}
 tu, tv = S["u_tgt"], S["v_tgt"]
 den = (tu**2 + tv**2).mean()
 out["persistence_error"] = float(np.sqrt(((S["u_in"] - tu) ** 2 + (S["v_in"] - tv) ** 2).mean() / den))
