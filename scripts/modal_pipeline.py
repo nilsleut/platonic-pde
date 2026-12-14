@@ -6,7 +6,10 @@ Run from the repo root (Windows: always `python -m modal`):
     python -m modal run scripts/modal_pipeline.py --sets forced --seeds 0 # a subset
 
 Sets: v2 (decaying flows, t = 4.0), spec (spectrum-matched groups), forced (forced turbulence,
-second physical regime). Seed 0 reproduces the reference stimuli; seeds 1, 2 are new draws.
+second physical regime), forced_rot (forcing rotated by 90 degrees), forced_k21 (forcing wavevector
+(2, 1)), decay_matched (forced protocol without forcing). Seed 0 reproduces the reference stimuli;
+seeds 1, 2 are new draws. --analysis "<decompose flags>" --tag <name> re-runs only the decomposition
+on features already in the volume and writes results/analysis/<name>/.
 Everything runs on CPU containers (Poseidon-B and DPOT need no GPU at this size).
 Output: results/pipeline/<set>_seed<k>.json and a summary printed at the end
 (python scripts/summarize_pipeline.py prints it again).

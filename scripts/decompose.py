@@ -2,10 +2,11 @@
 
 For any stimulus set and feature directory: best-match linear CKA between two models
 (trained and weight-shuffled), (1) raw, (2) after removing the energy spectrum, (3) after removing
-the spectrum and the coarse-grained 4x4 field; with a permutation null for (2) and (3).
+the spectrum and the coarse-grained 4x4 field, (4) after also removing the anisotropic 2D spectrum,
+optionally (5) all three removed nonlinearly (--kernel); with a permutation null for (2)-(5).
 
-Removal is by linear regression on the top principal components of each description (10 for the
-log radial spectrum, 60 for the coarse field u, v, vorticity); if the stimuli carry spectrum-matched
+Removal is by linear regression on the top principal components of each description (default 10
+for the log radial spectrum, 40 for the coarse field u, v, vorticity, 20 for the 2D spectrum); if the stimuli carry spectrum-matched
 groups, the spectrum is removed by group-centring instead, which is exact. Features are first reduced
 to N x N Gram factors (CKA, centring and regression residuals are unchanged), which makes this fast.
 
@@ -14,7 +15,8 @@ Usage: python scripts/decompose.py STIMULI FEATURE_DIR OUT_JSON [n_perm]
 
 --pcs     principal components used for spectrum, coarse field and 2D spectrum (sensitivity).
           Default 10,40,20 (70 regressors for N = 192). Until 13 Dec 2026 the default was 10,60,40
-          (110 regressors, more than N/2); the total is now capped at N/2.
+          (nominally 110 regressors, effectively 98 because the coarse field has only 48 columns;
+          more than N/2); the total is now capped at N/2.
 --kernel  adds "minus_all_kernel": all three descriptions removed by RBF kernel ridge regression
           (nonlinear), ridge strength chosen per feature matrix by exact leave-one-out error.
 --subset  keep only the stimuli with below-median (low) or above-median (high) mean prediction
