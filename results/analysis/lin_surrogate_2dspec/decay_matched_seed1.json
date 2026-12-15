@@ -1,0 +1,88 @@
+{
+ "stimuli": "data/seed1/stimuli_decay_matched.npz",
+ "n": 192,
+ "grouped": false,
+ "pairs": {
+  "poseidon-B vs dpot-S": {
+   "mean/minus_spectrum_coarse_2dspec": {
+    "trained": 0.1469996986175147,
+    "shuffled": 0.0761318297243504,
+    "null95": 0.05005932287693353
+   },
+   "grid4/minus_spectrum_coarse_2dspec": {
+    "trained": 0.418407246521029,
+    "shuffled": 0.23549764219450858,
+    "null95": 0.17836668563568842
+   }
+  },
+  "poseidon-B vs dpot-Ti": {
+   "mean/minus_spectrum_coarse_2dspec": {
+    "trained": 0.13698609099168133,
+    "shuffled": 0.07238092217554766,
+    "null95": 0.04511698759133007
+   },
+   "grid4/minus_spectrum_coarse_2dspec": {
+    "trained": 0.4159174641637149,
+    "shuffled": 0.23964674564216143,
+    "null95": 0.21283285133795654
+   }
+  },
+  "dpot-Ti vs dpot-S": {
+   "mean/minus_spectrum_coarse_2dspec": {
+    "trained": 0.4449677927443125,
+    "shuffled": 0.25490417501787765,
+    "null95": 0.05957493537428658
+   },
+   "grid4/minus_spectrum_coarse_2dspec": {
+    "trained": 0.5321959487148359,
+    "shuffled": 0.302886342711571,
+    "null95": 0.19005075366815624
+   }
+  }
+ },
+ "describe_by": {
+  "dpot-S": {
+   "spectrum_cka_mean": 0.7831503075048862,
+   "coarse_cka_grid4": 0.9752208049778258
+  },
+  "dpot-S-shuf0": {
+   "spectrum_cka_mean": 0.4011273874371317,
+   "coarse_cka_grid4": 0.4557631389914665
+  },
+  "dpot-Ti": {
+   "spectrum_cka_mean": 0.7516294564712757,
+   "coarse_cka_grid4": 0.987535074813599
+  },
+  "dpot-Ti-shuf0": {
+   "spectrum_cka_mean": 0.41618497777705404,
+   "coarse_cka_grid4": 0.6049991906414637
+  },
+  "poseidon-B": {
+   "spectrum_cka_mean": 0.42345521195842,
+   "coarse_cka_grid4": 0.9661505058506338
+  },
+  "poseidon-B-shuf0": {
+   "spectrum_cka_mean": 0.21858429876854765,
+   "coarse_cka_grid4": 0.9106974375094515
+  }
+ },
+ "options": {
+  "pcs": "10,40,20",
+  "kernel": false,
+  "subset": null,
+  "coarse_res": 4,
+  "cv": true,
+  "surrogate": true,
+  "surrogate_row": "minus_spectrum_coarse_2dspec",
+  "rows": "minus_spectrum_coarse_2dspec"
+ },
+ "persistence_error": 0.291989266872406,
+ "errors": {
+  "dpot-S": 0.15555868713447735,
+  "dpot-S-shuf0": 0.9397355902692022,
+  "dpot-Ti": 0.15292625956321462,
+  "dpot-Ti-shuf0": 1.335126005889814,
+  "poseidon-B": 0.01660541444352728,
+  "poseidon-B-shuf0": 1.0974539450012033
+ }
+}

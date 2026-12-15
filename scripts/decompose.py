@@ -33,6 +33,11 @@ Leak test for the cross-validated kernel row (Block T, all need --cv; without th
                       4x4) with each other and with outlyingness in description space (mean distance to the
                       5 nearest neighbours in the standardised description PCs).
 --kernel-width-mult   RBF bandwidth multiplier for the cross-validated kernel (default 1; 0.5 and 2 for T3).
+Surrogate test for the linear rows (Block U):
+--surrogate-row ROW   row whose residual variance sets the surrogate noise (default minus_all_cv_kernel, as in
+                      Block T); Block U uses minus_spectrum_coarse_2dspec and minus_all_cv_linear.
+--rows ROW[,ROW]      compute only these rows (default: all). Only skips work; the values of the rows computed
+                      (trained, shuffled and null95) are unchanged. With --surrogate-row only the matching row is meaningful.
 """
 import argparse
 import json
@@ -65,9 +70,14 @@ ap.add_argument("--coarse-res", type=int, default=4,
 ap.add_argument("--surrogate", action="store_true", help="leak test: surrogate features (see docstring)")
 ap.add_argument("--rownorm", action="store_true", help="diagnostic row minus_all_cv_kernel_rownorm and leverage stats")
 ap.add_argument("--kernel-width-mult", type=float, default=1.0, help="RBF bandwidth multiplier for the --cv kernel")
+ap.add_argument("--surrogate-row", default="minus_all_cv_kernel",
+                help="row whose per-column residual variance sets the surrogate noise (needs --surrogate)")
+ap.add_argument("--rows", default=None, help="comma-separated rows to compute (default: all)")
 args = ap.parse_args()
 if (args.surrogate or args.rownorm or args.kernel_width_mult != 1.0) and not args.cv:
     raise SystemExit("--surrogate, --rownorm and --kernel-width-mult need --cv")
+if args.surrogate_row != "minus_all_cv_kernel" and not args.surrogate:
+    raise SystemExit("--surrogate-row needs --surrogate")
 stim, feat_dir, out_path, n_perm = args.stim, Path(args.feat_dir), args.out_path, args.n_perm
 K_SPEC, K_COARSE, K_2D = (int(x) for x in args.pcs.split(","))
 S = dict(np.load(stim))
@@ -236,7 +246,8 @@ if args.cv:
 
     def _surrogate(X, srng):
         """In-sample kernel-ridge fit from the descriptions (lambda by exact LOO) plus independent noise
-        with the per-column residual variance of the real features after minus_all_cv_kernel."""
+        with the per-column residual variance of the real features after --surrogate-row
+        (default minus_all_cv_kernel)."""
         Xs = remove_spec(X) if groups is not None else X - X.mean(0)
         base = X - Xs                                        # column means (or group means: the spectrum part)
         w, Q = np.linalg.eigh(_Kfull)
@@ -250,7 +261,7 @@ if args.cv:
             loo = (((Xs - fit) / (1 - dH)[:, None]) ** 2).sum()
             if loo < best_loo:
                 best_loo, best_fit = loo, fit
-        sd = _cv_resid(X, "kernel").std(0)
+        sd = PREP[args.surrogate_row](X).std(0)
         return base + best_fit + srng.normal(size=X.shape) * sd
 
 
@@ -294,6 +305,14 @@ for _opt in ("surrogate", "rownorm"):
         out["options"][_opt] = True
 if args.kernel_width_mult != 1.0:
     out["options"]["kernel_width_mult"] = args.kernel_width_mult
+if args.surrogate_row != "minus_all_cv_kernel":
+    out["options"]["surrogate_row"] = args.surrogate_row
+ROWS = list(PREP)
+if args.rows:
+    ROWS = args.rows.split(",")
+    if not set(ROWS) <= set(PREP) or (args.surrogate and args.surrogate_row not in PREP):
+        raise SystemExit(f"unknown row; available: {list(PREP)}")
+    out["options"]["rows"] = args.rows
 tu, tv = S["u_tgt"], S["v_tgt"]
 den = (tu**2 + tv**2).mean()
 out["persistence_error"] = float(np.sqrt(((S["u_in"] - tu) ** 2 + (S["v_in"] - tv) ** 2).mean() / den))
@@ -332,6 +351,10 @@ for a, b in pairs:
     r = {}
     for pool in ("mean", "grid4"):
         for name, prep in PREP.items():
+            if name not in ROWS:
+                for _ in range(n_perm if name != "raw" else 0):
+                    perm()  # skipped row: still draw its permutations, so the computed rows keep their nulls
+                continue
             t = best(F[a], F[b], pool, prep)
             c = best(F[sa], F[sb], pool, prep) if sa in F and sb in F else None
             null = [best(F[a], F[b], pool, prep, perm()) for _ in range(n_perm)] if name != "raw" else []

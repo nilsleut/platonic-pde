@@ -1,0 +1,88 @@
+{
+ "stimuli": "data/seed1/stimuli_forced.npz",
+ "n": 192,
+ "grouped": false,
+ "pairs": {
+  "poseidon-B vs dpot-S": {
+   "mean/minus_all_cv_linear": {
+    "trained": 0.12623355372610245,
+    "shuffled": 0.10216469364191147,
+    "null95": 0.0738053196406847
+   },
+   "grid4/minus_all_cv_linear": {
+    "trained": 0.38292562218594395,
+    "shuffled": 0.3212512678270515,
+    "null95": 0.20513064705793468
+   }
+  },
+  "poseidon-B vs dpot-Ti": {
+   "mean/minus_all_cv_linear": {
+    "trained": 0.11955275163703327,
+    "shuffled": 0.1010803444212771,
+    "null95": 0.06115833634626692
+   },
+   "grid4/minus_all_cv_linear": {
+    "trained": 0.4144073625406011,
+    "shuffled": 0.29589845678133353,
+    "null95": 0.22635715810892412
+   }
+  },
+  "dpot-Ti vs dpot-S": {
+   "mean/minus_all_cv_linear": {
+    "trained": 0.21848283587885114,
+    "shuffled": 0.13239364585373686,
+    "null95": 0.06199460662549626
+   },
+   "grid4/minus_all_cv_linear": {
+    "trained": 0.4582966320190913,
+    "shuffled": 0.3326453075525765,
+    "null95": 0.2311955747057473
+   }
+  }
+ },
+ "describe_by": {
+  "dpot-S": {
+   "spectrum_cka_mean": 0.682949666839599,
+   "coarse_cka_grid4": 0.9673998152167057
+  },
+  "dpot-S-shuf0": {
+   "spectrum_cka_mean": 0.40840485305174223,
+   "coarse_cka_grid4": 0.5083326104605979
+  },
+  "dpot-Ti": {
+   "spectrum_cka_mean": 0.6865765270158524,
+   "coarse_cka_grid4": 0.9845813117390151
+  },
+  "dpot-Ti-shuf0": {
+   "spectrum_cka_mean": 0.4316284737987385,
+   "coarse_cka_grid4": 0.6045684777352776
+  },
+  "poseidon-B": {
+   "spectrum_cka_mean": 0.3362683117495642,
+   "coarse_cka_grid4": 0.9649307086732939
+  },
+  "poseidon-B-shuf0": {
+   "spectrum_cka_mean": 0.14235415823956735,
+   "coarse_cka_grid4": 0.9283840550029065
+  }
+ },
+ "options": {
+  "pcs": "10,40,20",
+  "kernel": false,
+  "subset": null,
+  "coarse_res": 4,
+  "cv": true,
+  "surrogate": true,
+  "surrogate_row": "minus_all_cv_linear",
+  "rows": "minus_all_cv_linear"
+ },
+ "persistence_error": 0.33811527490615845,
+ "errors": {
+  "dpot-S": 0.13081545283973656,
+  "dpot-S-shuf0": 0.9692192835880541,
+  "dpot-Ti": 0.12062646688117229,
+  "dpot-Ti-shuf0": 1.253233970665984,
+  "poseidon-B": 0.06726382201821302,
+  "poseidon-B-shuf0": 1.094779047738977
+ }
+}
