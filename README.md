@@ -3,8 +3,8 @@
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: 15 Dec 2026. Main analysis closed; one pre-registered confirmation test is pending
-([`PREREG.md`](PREREG.md)). Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does not pass the
+Status: 15 Dec 2026. Main analysis closed; pre-registered confirmation passed
+([`PREREG.md`](PREREG.md), results in `results/analysis/prereg*`). Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does not pass the
 plausibility check on these flows (see below). 3 stimulus seeds per set.
 
 ## Main result
@@ -12,28 +12,30 @@ plausibility check on these flows (see below). 3 stimulus seeds per set.
 1. **Raw convergence is mostly classical.** Poseidon and DPOT agree strongly (CKA 0.77 vs 0.18 for
    weight-shuffled controls), but in decaying turbulence that agreement is almost entirely the energy
    spectrum and the coarse-grained field.
-2. **No robust evidence for shared structure beyond classical descriptions.** After removing the
-   radial spectrum, the coarse 4x4 field and the anisotropic low-k spectrum by linear regression, the
-   trained models still agree more than weight-shuffled controls in four flow sets (table). But
-   *surrogate* models that contain only classical information (a nonlinear fit of each model's
-   features from the three descriptions, plus independent noise of matched variance) reach most of
-   that agreement too (0.40 vs 0.53 on average) and exceed the shuffled control and the null in all
-   12 cases (4 sets x 3 seeds). By the rule fixed before the test, the residual agreement is not
-   evidence of shared non-classical structure: much of it is classical information that linear
-   removal leaves behind.
-3. **Methodological lesson.** Cross-validated *nonlinear* (kernel) removal appeared to show shared
+2. **Beyond those descriptions: a gap over classical surrogates, confirmed in a pre-registered test.**
+   After removing the radial spectrum, the coarse 4x4 field and the anisotropic low-k spectrum by
+   linear regression, much of the remaining agreement is still classical: *surrogate* models that
+   contain only classical information (a nonlinear fit of each model's features from the three
+   descriptions, plus independent noise of matched variance) reach 0.40 where the trained models
+   reach 0.53, and lie above the shuffled control and the null. But the trained models consistently
+   exceed the surrogates. Because that baseline was chosen after seeing seeds 0-2, it was tested on
+   new seeds 3-5 with a decision rule committed beforehand: Poseidon-B vs DPOT-S beat the 95th
+   percentile of 20 surrogate draws in **6 of 6 cases** (`decay_matched`, `forced`), mean gap
+   **0.15** (threshold 0.05); in every case the trained value lies above all 20 draws. DPOT-Ti and
+   mean pooling also pass 6/6 (mean-pooled gap smaller, about 0.07).
+3. **Scope of that claim.** Two architectures. "Classical" means these three descriptions, fitted
+   nonlinearly; other classical statistics (structure functions, vortex statistics) are not yet
+   excluded. Shown for smooth late-time flows (`decay_matched`, `forced`); in the early decaying
+   sets `v2` and `spec` the surrogates reach the trained value (seeds 0-2, not pre-registered).
+4. **Methodological lesson.** Cross-validated *nonlinear* (kernel) removal appeared to show shared
    structure in every set. It is an artefact: out-of-sample residuals are largest for stimuli that are
    isolated in description space, in both models alike (rank correlation of residual norms
    0.75-0.84), and the result swings with kernel width (0.73 to 0.24 in `v2`). Classical surrogates
    reach about 0.26 under that method. For "beyond X" claims, weight-shuffled controls are not a
    sufficient baseline; surrogates built from X are.
-4. **Exploratory, not a claim.** The trained models exceed the classical surrogates in all 12 cases of
-   the linear test and all 18 of the kernel test (gap about 0.13 at 4x4 pooling). The surrogate
-   baseline was chosen after seeing these results, so this is a hypothesis. It is being tested on new
-   stimulus seeds with a decision rule fixed and committed in advance ([`PREREG.md`](PREREG.md)).
 
 Agreement left after linear removal of all three descriptions (best-match linear CKA, Poseidon-B vs
-DPOT-S, 4x4 pooling, mean over 3 seeds; principal components 10/40/20):
+DPOT-S, 4x4 pooling, mean over seeds 0-2; principal components 10/40/20):
 
 | Stimulus set | Flows | trained | shuffled | null 95 % | classical surrogate |
 | --- | --- | --- | --- | --- | --- |
@@ -43,6 +45,13 @@ DPOT-S, 4x4 pooling, mean over 3 seeds; principal components 10/40/20):
 | `forced` | same, with DPOT's training forcing | 0.53 | 0.30 | 0.14 | 0.39 |
 | `forced_rot` | same, forcing rotated 90° | 0.51 | 0.30 | 0.13 | 0.39 |
 | `forced_k21` | same, forcing at another wavenumber | 0.57 | 0.31 | 0.17 | 0.42 |
+
+Pre-registered test on new seeds 3-5 (same pair and pooling; surrogate: 20 noise draws):
+
+| Case | trained | surrogate mean | surrogate 95th pct. | passed |
+| --- | --- | --- | --- | --- |
+| `decay_matched`, seeds 3 / 4 / 5 | 0.589 / 0.576 / 0.579 | 0.429 / 0.424 / 0.425 | 0.434 / 0.430 / 0.431 | 3 / 3 |
+| `forced`, seeds 3 / 4 / 5 | 0.537 / 0.540 / 0.555 | 0.394 / 0.395 / 0.403 | 0.400 / 0.405 / 0.414 | 3 / 3 |
 
 ![Agreement left after removing all three classical descriptions, per stimulus set](results/fig6_regimes.png)
 
@@ -240,10 +249,8 @@ results/                  pilot_results.json, figures, analysis log
 
 ## Next
 
-1. Pre-registered confirmation of "trained > classical surrogate" on new stimulus seeds
-   ([`PREREG.md`](PREREG.md)).
-2. Nonlinear classical descriptions as explicit regressors (structure functions, vortex
-   statistics), so that the surrogate gap, if it holds, can be named physically.
-3. A third architecture that passes the plausibility check.
+1. Nonlinear classical descriptions as explicit regressors (structure functions, vortex
+   statistics), to test whether the surrogate gap survives and can be named physically.
+2. A third architecture that passes the plausibility check.
 
 License: MIT.
