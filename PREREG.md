@@ -40,3 +40,20 @@ as evidence. This test uses new seeds only.
   (`forced`, seed 0): stimuli must match bit for bit, features to float tolerance.
 
 Nothing else changes.
+
+## Amendment 1 (15 Dec 2026, before any data for seeds 3-5 exists)
+
+The bit-for-bit criterion for the local runner was too strict. Regenerating `forced` seed 0 locally
+(Windows) reproduces the Modal (Linux) stimuli up to rounding in the last float32 bit: 79-451 of
+several million entries differ, at most 6e-8 relative to the maximum. Generator, seeds, scalars and
+labels are identical. The cause is platform-dependent FFT rounding. The replacement criterion is
+checked on `forced` seed 0, and all three conditions must hold:
+
+1. **Stimuli:** max |local − Modal| / max |Modal| ≤ 1e-6.
+2. **Features:** for every model (Poseidon-B, DPOT-S, DPOT-Ti, shuffled copies), layer and pooling,
+   linear CKA between local and Modal features ≥ 0.999.
+3. **Analysis:** `decompose.py` (row `minus_spectrum_coarse_2dspec`, 4x4, Poseidon-B vs DPOT-S) on
+   local features reproduces the Modal-based trained, shuffled and surrogate values within 0.01
+   absolute.
+
+If any condition fails, the test waits for Modal. Hypothesis, design and decision rule are unchanged.
