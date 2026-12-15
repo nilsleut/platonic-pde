@@ -38,6 +38,13 @@ Surrogate test for the linear rows (Block U):
                       Block T); Block U uses minus_spectrum_coarse_2dspec and minus_all_cv_linear.
 --rows ROW[,ROW]      compute only these rows (default: all). Only skips work; the values of the rows computed
                       (trained, shuffled and null95) are unchanged. With --surrogate-row only the matching row is meaningful.
+Pre-registered confirmation (PREREG.md):
+--surrogate-draws N   with --surrogate: instead of one surrogate (noise seed crc32(model)), N independent noise
+                      draws with seeds SEED0 .. SEED0+N-1 (each model its own stream, seed [SEED0+i, crc32(model)]).
+                      The fit and the noise variance are the same in every draw. Writes only "surrogate_draws":
+                      per pair and pool/row the list of N surrogate CKAs (trained pairs only, no controls, no null);
+                      trained, shuffled and null95 come from the ordinary run on the real features.
+--surrogate-seed0 S   first noise seed of the draws (default 1000).
 """
 import argparse
 import json
@@ -73,11 +80,15 @@ ap.add_argument("--kernel-width-mult", type=float, default=1.0, help="RBF bandwi
 ap.add_argument("--surrogate-row", default="minus_all_cv_kernel",
                 help="row whose per-column residual variance sets the surrogate noise (needs --surrogate)")
 ap.add_argument("--rows", default=None, help="comma-separated rows to compute (default: all)")
+ap.add_argument("--surrogate-draws", type=int, default=0, help="number of independent surrogate noise draws (needs --surrogate)")
+ap.add_argument("--surrogate-seed0", type=int, default=1000, help="first noise seed of --surrogate-draws")
 args = ap.parse_args()
 if (args.surrogate or args.rownorm or args.kernel_width_mult != 1.0) and not args.cv:
     raise SystemExit("--surrogate, --rownorm and --kernel-width-mult need --cv")
 if args.surrogate_row != "minus_all_cv_kernel" and not args.surrogate:
     raise SystemExit("--surrogate-row needs --surrogate")
+if args.surrogate_draws and not args.surrogate:
+    raise SystemExit("--surrogate-draws needs --surrogate")
 stim, feat_dir, out_path, n_perm = args.stim, Path(args.feat_dir), args.out_path, args.n_perm
 K_SPEC, K_COARSE, K_2D = (int(x) for x in args.pcs.split(","))
 S = dict(np.load(stim))
@@ -244,7 +255,7 @@ if args.cv:
 
         PREP["minus_all_cv_kernel_rownorm"] = _rownorm
 
-    def _surrogate(X, srng):
+    def _surrogate_parts(X):
         """In-sample kernel-ridge fit from the descriptions (lambda by exact LOO) plus independent noise
         with the per-column residual variance of the real features after --surrogate-row
         (default minus_all_cv_kernel)."""
@@ -262,7 +273,11 @@ if args.cv:
             if loo < best_loo:
                 best_loo, best_fit = loo, fit
         sd = PREP[args.surrogate_row](X).std(0)
-        return base + best_fit + srng.normal(size=X.shape) * sd
+        return base + best_fit, sd
+
+    def _surrogate(X, srng):
+        mu, sd = _surrogate_parts(X)
+        return mu + srng.normal(size=X.shape) * sd
 
 
 def perm():
@@ -340,6 +355,28 @@ if args.rownorm and {"poseidon-B", "dpot-S"} <= set(F):
                        "spearman_normP_outlying": float(spearmanr(_np, _outly)[0]),
                        "spearman_normD_outlying": float(spearmanr(_nd, _outly)[0])}
     print("leverage", {k: round(v, 3) for k, v in out["leverage"].items()}, flush=True)
+if args.surrogate_draws:
+    import zlib
+    out["options"]["surrogate_draws"] = args.surrogate_draws
+    out["options"]["surrogate_seed0"] = args.surrogate_seed0
+    _models = sorted({m for pr in pairs for m in pr})
+    _parts = {m: {k: _surrogate_parts(v) for k, v in F[m].items()} for m in _models}
+    out["surrogate_draws"] = {f"{a} vs {b}": {f"{pool}/{name}": [] for pool in ("mean", "grid4") for name in ROWS}
+                              for a, b in pairs}
+    for _d in range(args.surrogate_draws):
+        _seed = args.surrogate_seed0 + _d
+        Fs = {}
+        for m in _models:
+            _srng = np.random.default_rng([_seed, zlib.crc32(m.encode())])   # own stream per model and draw
+            Fs[m] = {k: mu + _srng.normal(size=mu.shape) * sd for k, (mu, sd) in _parts[m].items()}
+        for a, b in pairs:
+            for pool in ("mean", "grid4"):
+                for name in ROWS:
+                    out["surrogate_draws"][f"{a} vs {b}"][f"{pool}/{name}"].append(best(Fs[a], Fs[b], pool, PREP[name]))
+        print(f"surrogate draw {_seed} done", flush=True)
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+    Path(out_path).write_text(json.dumps(out, indent=1))
+    raise SystemExit(0)
 if args.surrogate:
     import zlib
     for m in F:
