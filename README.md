@@ -3,52 +3,62 @@
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: 14 Dec 2026, work in progress. Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does
-not pass the plausibility check on these flows (see below). Stimuli, extraction and analysis run on
-Modal (`scripts/modal_pipeline.py`); 3 stimulus seeds per set.
+Status: 15 Dec 2026. Main analysis closed; one pre-registered confirmation test is pending
+([`PREREG.md`](PREREG.md)). Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does not pass the
+plausibility check on these flows (see below). 3 stimulus seeds per set.
 
-## Main result (current state)
+## Main result
 
 1. **Raw convergence is mostly classical.** Poseidon and DPOT agree strongly (CKA 0.77 vs 0.18 for
    weight-shuffled controls), but in decaying turbulence that agreement is almost entirely the energy
    spectrum and the coarse-grained field.
-2. **Beyond those descriptions, agreement depends on the flow state, not on forcing.** In smooth,
-   late-time flows (low amplitude, viscosity 1e-4/1e-5, t = 12) the two architectures share structure
-   that the radial spectrum, the coarse 4x4 field and the anisotropic low-k spectrum, removed
-   linearly, do not explain. This holds with forcing (three different forcings) and **without** it
-   (`decay_matched`: same flows, same protocol, no forcing). It is not driven by prediction accuracy
-   (both halves of a median split pass) and does not depend on the number of principal components.
-   In the earlier decaying sets (`v2`, `spec`) it is absent.
-3. **Open.** (a) Which difference between `v2` and `decay_matched` switches it on: amplitude,
-   time, viscosity or the adapter. (b) Whether the shared residual is just field structure at a finer
-   resolution than 4x4. (c) A nonlinear (kernel) removal does not separate the sets cleanly; its
-   ridge strength is chosen per feature matrix, which may be an artefact, under review.
+2. **No robust evidence for shared structure beyond classical descriptions.** After removing the
+   radial spectrum, the coarse 4x4 field and the anisotropic low-k spectrum by linear regression, the
+   trained models still agree more than weight-shuffled controls in four flow sets (table). But
+   *surrogate* models that contain only classical information (a nonlinear fit of each model's
+   features from the three descriptions, plus independent noise of matched variance) reach most of
+   that agreement too (0.40 vs 0.53 on average) and exceed the shuffled control and the null in all
+   12 cases (4 sets x 3 seeds). By the rule fixed before the test, the residual agreement is not
+   evidence of shared non-classical structure: much of it is classical information that linear
+   removal leaves behind.
+3. **Methodological lesson.** Cross-validated *nonlinear* (kernel) removal appeared to show shared
+   structure in every set. It is an artefact: out-of-sample residuals are largest for stimuli that are
+   isolated in description space, in both models alike (rank correlation of residual norms
+   0.75-0.84), and the result swings with kernel width (0.73 to 0.24 in `v2`). Classical surrogates
+   reach about 0.26 under that method. For "beyond X" claims, weight-shuffled controls are not a
+   sufficient baseline; surrogates built from X are.
+4. **Exploratory, not a claim.** The trained models exceed the classical surrogates in all 12 cases of
+   the linear test and all 18 of the kernel test (gap about 0.13 at 4x4 pooling). The surrogate
+   baseline was chosen after seeing these results, so this is a hypothesis. It is being tested on new
+   stimulus seeds with a decision rule fixed and committed in advance ([`PREREG.md`](PREREG.md)).
 
-Agreement left after removing all three descriptions (best-match linear CKA, Poseidon-B vs DPOT-S,
-mean over 3 seeds; principal components 10/40/20; permutation null corrected on 14 Dec 2026):
+Agreement left after linear removal of all three descriptions (best-match linear CKA, Poseidon-B vs
+DPOT-S, 4x4 pooling, mean over 3 seeds; principal components 10/40/20):
 
-| Stimulus set | Flows | 4x4-pooled: trained / shuffled / null 95 % | mean-pooled: trained / shuffled / null 95 % |
-| --- | --- | --- | --- |
-| `v2` | decaying, amplitude 0.4, t = 4 | 0.21 / 0.30 / 0.09 | 0.08 / 0.11 / 0.03 |
-| `spec` | decaying, spectrum-matched groups | 0.24 / 0.31 / 0.07 | 0.06 / 0.05 / 0.05 |
-| `decay_matched` | decaying, amplitude 0.1, t = 12, no forcing | **0.56** / 0.31 / 0.17 | **0.23** / 0.08 / 0.04 |
-| `forced` | same, with DPOT's training forcing | **0.53** / 0.30 / 0.14 | **0.22** / 0.09 / 0.05 |
-| `forced_rot` | same, forcing rotated 90° | **0.51** / 0.30 / 0.13 | **0.23** / 0.06 / 0.05 |
-| `forced_k21` | same, forcing at another wavenumber | **0.57** / 0.31 / 0.17 | **0.18** / 0.05 / 0.04 |
+| Stimulus set | Flows | trained | shuffled | null 95 % | classical surrogate |
+| --- | --- | --- | --- | --- | --- |
+| `v2` | decaying, amplitude 0.4, t = 4 | 0.21 | 0.30 | 0.09 | about equal to trained |
+| `spec` | decaying, spectrum-matched groups | 0.24 | 0.31 | 0.07 | about equal to trained |
+| `decay_matched` | decaying, amplitude 0.1, t = 12, no forcing | 0.56 | 0.31 | 0.17 | 0.42 |
+| `forced` | same, with DPOT's training forcing | 0.53 | 0.30 | 0.14 | 0.39 |
+| `forced_rot` | same, forcing rotated 90° | 0.51 | 0.30 | 0.13 | 0.39 |
+| `forced_k21` | same, forcing at another wavenumber | 0.57 | 0.31 | 0.17 | 0.42 |
 
 ![Agreement left after removing all three classical descriptions, per stimulus set](results/fig6_regimes.png)
 
-*Bars: mean over 3 stimulus seeds; dots: single seeds. All models pass the plausibility check
-(error below persistence) in every set. Until 14 Dec 2026 the permutation null was computed after
-removing the descriptions, which made it slightly too low; all values here use the corrected null.*
+*Figure: trained vs shuffled vs null only; the surrogate baseline (table) came later and changes
+the reading. All models pass the plausibility check (error below persistence) in every set.
+`results/fig7_cv_kernel.png` shows the rejected kernel analysis and is kept for the record.*
 
 Method in one paragraph: own pseudo-spectral 2D Navier-Stokes solver (verified against an exact
 solution); each model gets the flows in its own format (adapters by Navier-Stokes similarity,
 documented below); activations from all layers, mean- and 4x4-pooled; each trained model is
-compared with a copy whose weights are permuted within every tensor; descriptions are removed by
-linear regression on their principal components (or exactly, by group-centring, for
-spectrum-matched groups); significance by a permutation null. Earlier stages, superseded claims
-and negative results (Walrus, Poseidon-T/L at late times, "agreement predicts error") follow below.
+compared with a copy whose weights are permuted within every tensor, with a permutation null, and
+with classical surrogates (kernel-ridge fit from the descriptions plus matched noise); descriptions
+are removed by linear regression on their principal components (or exactly, by group-centring, for
+spectrum-matched groups). Decision rules for every robustness step were fixed before the
+computation. Earlier stages, superseded claims and negative results (the forcing claim, Walrus,
+Poseidon-T/L at late times, "agreement predicts error") follow below.
 
 ## Decaying turbulence: convergence explained by classical descriptions
 
@@ -230,10 +240,10 @@ results/                  pilot_results.json, figures, analysis log
 
 ## Next
 
-1. Walrus (1.3B) on Modal: `python -m modal run scripts/modal_walrus.py`. Does a
-   third architecture add anything beyond spectrum and coarse field?
-2. A third classical description as baseline (e.g. local structure functions or vortex statistics),
-   to see whether the small residual is physically interpretable.
-3. Seed replicates and 500+ stimuli; full specification curve.
+1. Pre-registered confirmation of "trained > classical surrogate" on new stimulus seeds
+   ([`PREREG.md`](PREREG.md)).
+2. Nonlinear classical descriptions as explicit regressors (structure functions, vortex
+   statistics), so that the surrogate gap, if it holds, can be named physically.
+3. A third architecture that passes the plausibility check.
 
 License: MIT.
