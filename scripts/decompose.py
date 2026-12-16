@@ -335,7 +335,8 @@ def best(A, B, pool, prep, p=None):
 available = {f.stem for f in feat_dir.glob("*.npz")}
 pairs = [(a, b) for a, b in [("poseidon-B", "dpot-S"), ("poseidon-B", "dpot-Ti"), ("poseidon-B", "dpot-M"),
                              ("dpot-Ti", "dpot-S"), ("poseidon-B", "walrus"), ("poseidon-B", "gphyt"),
-                             ("dpot-S", "walrus"), ("dpot-S", "gphyt")]
+                             ("dpot-S", "walrus"), ("dpot-S", "gphyt"),
+                             ("mpp-B", "poseidon-B"), ("mpp-B", "dpot-S")]   # PREREG 2, Test 3
          if a in available and b in available]
 F = {}
 out = {"stimuli": stim, "n": int(N), "grouped": groups is not None, "pairs": {}, "describe_by": {},
