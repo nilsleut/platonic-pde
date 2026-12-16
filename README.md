@@ -3,9 +3,9 @@
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: 15 Dec 2026. Main analysis closed; pre-registered confirmation passed
-([`PREREG.md`](PREREG.md), results in `results/analysis/prereg*`). Models: Poseidon-B (ETH CAMLab) and DPOT-Ti/S. Walrus does not pass the
-plausibility check on these flows (see below). 3 stimulus seeds per set.
+Status: 16 Dec 2026. Analysis closed. Three pre-registered tests ([`PREREG.md`](PREREG.md)) were
+run on new stimulus seeds. Models: Poseidon-B (ETH CAMLab), DPOT-Ti/S and MPP-AViT-B. Walrus does
+not pass the plausibility check on these flows (see below).
 
 ## Main result
 
@@ -23,16 +23,36 @@ plausibility check on these flows (see below). 3 stimulus seeds per set.
    percentile of 20 surrogate draws in **6 of 6 cases** (`decay_matched`, `forced`), mean gap
    **0.15** (threshold 0.05); in every case the trained value lies above all 20 draws. DPOT-Ti and
    mean pooling also pass 6/6 (mean-pooled gap smaller, about 0.07).
-3. **Scope of that claim.** Two architectures. "Classical" means these three descriptions, fitted
-   nonlinearly; other classical statistics (structure functions, vortex statistics) are not yet
-   excluded. Shown for smooth late-time flows (`decay_matched`, `forced`); in the early decaying
-   sets `v2` and `spec` the surrogates reach the trained value (seeds 0-2, not pre-registered).
-4. **Methodological lesson.** Cross-validated *nonlinear* (kernel) removal appeared to show shared
+3. **The gap survives turbulence statistics (pre-registered Test 2).** A fourth description block
+   was added and removed: velocity structure functions of order 2-4, the vorticity structure
+   function, the vorticity histogram and moments, coherent-vortex counts and sizes, and energy,
+   enstrophy and palinstrophy. The surrogates were rebuilt from all four blocks. The trained models
+   still exceed the 95th percentile of the surrogates in **6 of 6** cases, with mean gap **0.126**,
+   i.e. 84 % of the earlier gap. The shared structure is **spatially resolved**. After mean pooling
+   the new block explains most of the gap (ratio 0.40), and for Poseidon-B vs DPOT-Ti it closes it
+   (2/6): what the models share as global summaries is largely classical turbulence statistics.
+4. **Third architecture: adapter-dependent (pre-registered Test 3).** MPP-AViT-B passes the
+   plausibility check with 4 of 8 adapter variants. The rule for picking one variant was not fixed
+   in advance, so the test was repeated over all passing variants (Amendment 2). At 128 px (V3/V4,
+   which are numerically identical, and V6) MPP vs Poseidon-B passes, with gap 0.08-0.10. MPP vs
+   DPOT-S beats the surrogates in 6/6 cases but misses the 0.05 threshold (gap 0.04-0.05). At
+   256 px (V8) neither pair passes. By the pre-registered rule the result is **variant-dependent**.
+   A third architecture shares the structure partly, and not robustly across input formats.
+5. **Scope.** Firm for Poseidon-B and DPOT-S, in smooth late-time flows (`decay_matched`,
+   `forced`), for spatially resolved representations. In the early decaying sets `v2` and `spec`
+   the surrogates reach the trained value (seeds 0-2, not pre-registered). Cross-architecture
+   generality is not established.
+6. **Methodological lesson.** Cross-validated *nonlinear* (kernel) removal appeared to show shared
    structure in every set. It is an artefact: out-of-sample residuals are largest for stimuli that are
    isolated in description space, in both models alike (rank correlation of residual norms
    0.75-0.84), and the result swings with kernel width (0.73 to 0.24 in `v2`). Classical surrogates
    reach about 0.26 under that method. For "beyond X" claims, weight-shuffled controls are not a
-   sufficient baseline; surrogates built from X are.
+   sufficient baseline; surrogates built from X are. A related observation: weight-shuffled
+   networks of different architectures agree with each other very strongly on raw features. MPP
+   shuffled vs Poseidon shuffled reaches 0.88-0.90, more than trained MPP. Shuffled controls largely
+   measure the input. How far training moves MPP away from its own shuffled copy depends on the
+   input format: CKA trained vs shuffled is 0.74-0.85 at 128 px (0.84-0.85 for V3/V4, 0.74-0.80 for
+   V6) and 0.62-0.66 at 256 px.
 
 Agreement left after linear removal of all three descriptions (best-match linear CKA, Poseidon-B vs
 DPOT-S, 4x4 pooling, mean over seeds 0-2; principal components 10/40/20):
@@ -52,6 +72,24 @@ Pre-registered test on new seeds 3-5 (same pair and pooling; surrogate: 20 noise
 | --- | --- | --- | --- | --- |
 | `decay_matched`, seeds 3 / 4 / 5 | 0.589 / 0.576 / 0.579 | 0.429 / 0.424 / 0.425 | 0.434 / 0.430 / 0.431 | 3 / 3 |
 | `forced`, seeds 3 / 4 / 5 | 0.537 / 0.540 / 0.555 | 0.394 / 0.395 / 0.403 | 0.400 / 0.405 / 0.414 | 3 / 3 |
+
+Pre-registered Test 2, all four description blocks removed (same pair and pooling; surrogate built
+from all four blocks, 20 noise draws):
+
+| Case | trained | surrogate mean | surrogate 95th pct. | passed |
+| --- | --- | --- | --- | --- |
+| `decay_matched`, seeds 3 / 4 / 5 | 0.602 / 0.598 / 0.604 | 0.472 / 0.470 / 0.470 | 0.477 / 0.480 / 0.477 | 3 / 3 |
+| `forced`, seeds 3 / 4 / 5 | 0.554 / 0.560 / 0.571 | 0.437 / 0.438 / 0.443 | 0.445 / 0.447 / 0.455 | 3 / 3 |
+
+Pre-registered Test 3, MPP-AViT-B, all passing adapter variants (4x4 pooling, three descriptions
+removed, seeds 3-5 of `decay_matched` and `forced`; gap = mean of trained − surrogate mean):
+
+| Variant | Input | MPP vs Poseidon-B: above 95th pct. | gap | MPP vs DPOT-S: above 95th pct. | gap | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| V3 | 128 px, 10 frames, 4 fields | 6 / 6 | 0.082 | 6 / 6 | 0.039 | Partial |
+| V4 | 128 px, 10 frames, 2 fields | 6 / 6 | 0.082 | 6 / 6 | 0.039 | Partial |
+| V6 | 128 px, 4 frames, 4 fields | 6 / 6 | 0.095 | 6 / 6 | 0.047 | Partial |
+| V8 | 256 px, 10 frames, 4 fields | 3 / 6 | 0.011 | 0 / 6 | 0.000 | Does not generalize |
 
 ![Agreement left after removing all three classical descriptions, per stimulus set](results/fig6_regimes.png)
 
@@ -249,8 +287,10 @@ results/                  pilot_results.json, figures, analysis log
 
 ## Next
 
-1. Nonlinear classical descriptions as explicit regressors (structure functions, vortex
-   statistics), to test whether the surrogate gap survives and can be named physically.
-2. A third architecture that passes the plausibility check.
+1. What Poseidon and DPOT share that MPP at 256 px does not: training data, prediction horizon or
+   input resolution.
+2. Name the spatially resolved residual physically (e.g. local coherent structures), now that
+   global turbulence statistics are excluded.
+3. Further architectures, with an adapter-selection rule fixed in advance.
 
 License: MIT.
