@@ -45,6 +45,13 @@ Pre-registered confirmation (PREREG.md):
                       per pair and pool/row the list of N surrogate CKAs (trained pairs only, no controls, no null);
                       trained, shuffled and null95 come from the ordinary run on the real features.
 --surrogate-seed0 S   first noise seed of the draws (default 1000).
+Fourth description block (PREREG.md, pre-registration 2, Test 2):
+--sf                  adds the block «sf» (platonic_pde/descriptors.py: velocity and vorticity structure functions,
+                      vorticity histogram and moments, coherent vortices, energy/enstrophy/palinstrophy; 66 features,
+                      log where strictly positive, standardised, K_SF = 20 principal components, residualised on the
+                      first three blocks like those are on each other) and the row minus_all4 =
+                      minus_spectrum_coarse_2dspec followed by removal of the sf block. With --cv the kernel and the
+                      cross-validated rows use all four blocks; for the surrogates use --surrogate-row minus_all4.
 """
 import argparse
 import json
@@ -82,6 +89,7 @@ ap.add_argument("--surrogate-row", default="minus_all_cv_kernel",
 ap.add_argument("--rows", default=None, help="comma-separated rows to compute (default: all)")
 ap.add_argument("--surrogate-draws", type=int, default=0, help="number of independent surrogate noise draws (needs --surrogate)")
 ap.add_argument("--surrogate-seed0", type=int, default=1000, help="first noise seed of --surrogate-draws")
+ap.add_argument("--sf", action="store_true", help="fourth description block sf and row minus_all4 (see docstring)")
 args = ap.parse_args()
 if (args.surrogate or args.rownorm or args.kernel_width_mult != 1.0) and not args.cv:
     raise SystemExit("--surrogate, --rownorm and --kernel-width-mult need --cv")
@@ -109,6 +117,9 @@ if args.subset:
     S = {k: (v[idx_keep] if hasattr(v, "shape") and v.ndim > 0 and v.shape[0] == len(e) else v) for k, v in S.items()}
 N = len(S["nu"])
 groups = S["group"] if "group" in S else None
+K_SF = 20 if args.sf else 0
+if K_SF and K_SPEC + K_COARSE + K_2D + K_SF > N / 2:
+    raise SystemExit(f"--sf: {K_SPEC + K_COARSE + K_2D + K_SF} regressors for N = {N} stimuli; keep at or below N/2")
 if K_SPEC + K_COARSE + K_2D > N / 2:
     raise SystemExit(f"--pcs {args.pcs}: {K_SPEC + K_COARSE + K_2D} regressors for N = {N} stimuli; "
                      f"keep the total at or below N/2 = {N // 2}, otherwise the regression removes almost "
@@ -175,6 +186,18 @@ else:
 PREP = {"raw": lambda X: X, "minus_spectrum": remove_spec,
         "minus_spectrum_and_coarse": lambda X: resid(remove_spec(X), Zc),
         "minus_spectrum_coarse_2dspec": lambda X: resid(resid(remove_spec(X), Zc), Z2)}
+if args.sf:
+    from platonic_pde.descriptors import sf_block
+
+    _sf = sf_block(S["u_in"], S["v_in"], g)
+    _pos = (_sf > 0).all(0)
+    _sf[:, _pos] = np.log(_sf[:, _pos])                       # log where strictly positive
+    _sf = (_sf - _sf.mean(0)) / (_sf.std(0) + 1e-12)          # standardised
+    if groups is not None:
+        Zsf = pcs(resid(resid(center_groups(_sf), Zc), Z2), K_SF)
+    else:
+        Zsf = pcs(resid(resid(resid(_sf, Zs), Zc), Z2), K_SF)
+    PREP["minus_all4"] = lambda X: resid(resid(resid(remove_spec(X), Zc), Z2), Zsf)
 
 if args.kernel:
     # RBF kernel on all three descriptions (standardised principal components), nonlinear removal
@@ -211,6 +234,8 @@ if args.cv:
     _Dcv = np.column_stack([pcs(spec, K_SPEC), pcs(coarse, K_COARSE), pcs(spec2d, K_2D)])
     if groups is not None:
         _Dcv = np.column_stack([pcs(center_groups(coarse), K_COARSE), pcs(center_groups(spec2d), K_2D)])
+    if args.sf:  # kernel and cross-validated rows use all four blocks
+        _Dcv = np.column_stack([_Dcv, pcs(center_groups(_sf) if groups is not None else _sf, K_SF)])
     _Dcv = (_Dcv - _Dcv.mean(0)) / (_Dcv.std(0) + 1e-12)
     _folds = np.array_split(np.random.default_rng(123).permutation(N), 10)
     _sq = ((_Dcv[:, None] - _Dcv[None]) ** 2).sum(-1)
@@ -322,6 +347,8 @@ if args.kernel_width_mult != 1.0:
     out["options"]["kernel_width_mult"] = args.kernel_width_mult
 if args.surrogate_row != "minus_all_cv_kernel":
     out["options"]["surrogate_row"] = args.surrogate_row
+if args.sf:
+    out["options"]["sf"] = True
 ROWS = list(PREP)
 if args.rows:
     ROWS = args.rows.split(",")
