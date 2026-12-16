@@ -120,3 +120,14 @@ residual after `minus_all4`. 20 draws, noise seeds 1000-1019.
   - **«Generalizes to a third architecture»:** both pairs pass.
   - **«Partial»:** one pair passes.
   - **«Does not generalize»:** neither passes.
+
+## Amendment 2 (16 Dec 2026, after Test 3, before the analysis below)
+
+The rule for choosing among the MPP adapter variants that passed the plausibility check was not
+recorded in advance. V8 was chosen because it had the smallest mean error. To make the Test 3
+conclusion independent of that choice, the Test 3 analysis is repeated for **every** passing
+variant (4 of 8). The rule itself is unchanged.
+
+- **«Does not generalize» stands** if at most one variant yields «Generalizes» or «Partial».
+- **«Variant-dependent»** otherwise. The README then reports the Test 3 result as
+  adapter-dependent.
