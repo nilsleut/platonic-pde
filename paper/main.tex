@@ -1,4 +1,5 @@
 \documentclass[10pt]{article}
+\pdfsuppressptexinfo=-1  % anonymity: keep local file paths (PTEX.FileName) out of the PDF
 \usepackage{tmlr}          % anonymous submission version (no [accepted] / [preprint] option)
 \input{math_commands.tex}
 \usepackage{hyperref}
@@ -75,10 +76,14 @@ Our contributions are:
         turbulence statistics (6/6, 84\,\% of the gap remains). The shared structure is spatially
         resolved; in mean-pooled representations it is largely classical.
   \item The limit: for a third architecture the result is adapter-dependent. MPP-AViT-B passes
-        against Poseidon-B for three of four plausible input formats and against DPOT-S for none.
+        against Poseidon-B for three of four plausible input formats. Against DPOT-S it exceeds the
+        surrogates in every case at 128\,px but misses the 0.05 gap threshold, and at 256\,px it does
+        not exceed them at all.
 \end{enumerate}
-All decision rules for the confirmatory tests were committed before the data or the analysis they
-govern; Appendix~\ref{app:history} gives the timeline, including the claims we withdrew on the way.
+All decision rules for the confirmatory tests were committed before the analyses they govern were
+run. Pre-registration~2 was written when the features already existed, and Amendment~2 after the
+first Test-3 result was known; Appendix~\ref{app:history} gives the timeline, including the claims we
+withdrew on the way.
 
 % ======================================================================================
 \section{Related work}
@@ -456,7 +461,7 @@ representation of them special. Three observations argue against this as the sou
 structure. The matched set without forcing, \set{decay\_matched}, shows the same gap in both
 confirmatory tests. On seeds 0--2, the sets with the forcing rotated by $90^\circ$ or at another
 wavevector pass the Test-2 comparison in all cases (for \set{forced\_rot}, gaps 0.090--0.123). And
-the gap is as large for DPOT-Ti as for DPOT-S.
+the gap is at least as large for DPOT-Ti as for DPOT-S ($4\times4$, Test~2: 0.155 against 0.126).
 
 \paragraph{Spatially resolved, globally classical.}
 Mean pooling discards where in the domain a feature is active and keeps only what a layer encodes
@@ -468,8 +473,10 @@ next step is to name the spatially resolved residual, for example by local descr
 structures; we have not done this.
 
 \paragraph{The third architecture.}
-MPP agrees with Poseidon-B beyond the surrogates for three of its four plausible adapters, and with
-DPOT-S for none, although DPOT-S is the model trained on data closest to the forced flows. We cannot
+MPP passes the pre-registered criterion with Poseidon-B for three of its four plausible adapters (two
+of which are numerically identical). With DPOT-S it exceeds the surrogates in every case at 128\,px
+but falls short of the 0.05 gap threshold (gaps 0.039--0.047), and at 256\,px it does not exceed them
+at all (0/6, gap 0.000). The weaker agreement with DPOT-S holds although DPOT-S is the model trained on data closest to the forced flows. We cannot
 say from these data whether this reflects architecture, training data, prediction horizon or input
 resolution. The dependence on the adapter is itself a finding: representational comparisons of
 models that need input adapters inherit the adapter as a free parameter, and a rule for choosing it
