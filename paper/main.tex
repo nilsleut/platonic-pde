@@ -5,13 +5,12 @@
 \usepackage{url}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{multirow}
 
-% Stage (i): outline and figures. Every bullet lists content and the numbers it will carry, with their
-% source. Citations are plain-text placeholders until stage (ii), where each reference is verified.
-\newcommand{\cit}[1]{[\textit{#1}]}
-\newcommand{\src}[1]{{\footnotesize\texttt{(#1)}}}
+\newcommand{\cka}{\mathrm{CKA}}
+\newcommand{\set}[1]{\texttt{#1}}
 
-\title{Beyond classical descriptions: pre-registered evidence for shared spatially resolved structure in PDE foundation models}
+\title{Beyond classical descriptions: pre-registered evidence for shared spatially resolved structure between two PDE foundation models}
 
 \author{Anonymous authors}
 
@@ -19,225 +18,608 @@
 \maketitle
 
 \begin{abstract}
-\textbf{[Outline.]} Physics foundation models of different architecture may converge on similar
-internal representations of flows. Raw convergence is easy to measure and easy to misread. We
-measure best-match linear CKA between Poseidon-B and DPOT on our own 2D Navier--Stokes flows and
-decompose it against classical descriptions (radial spectrum, coarse field, 2D spectrum). Raw
-convergence is largely classical. As baseline for claims of the form ``beyond $X$'' we build
-classical surrogates from $X$, and we show two traps: a leverage leak in cross-validated nonlinear
-residuals, and weight-shuffled controls that mostly measure the input. Pre-registered on new seeds,
-the two models exceed the surrogates in 6/6 cases (gap 0.15), and still in 6/6 after also removing
-turbulence statistics (84\,\% of the gap remains). The shared structure is spatially resolved. A
-third architecture (MPP-AViT-B) shares it partly and depending on the adapter. Code will be released.
+Do physics foundation models of different architecture learn the same internal representation of a
+flow? Raw representational convergence is easy to measure and easy to misread, because much of any
+representation of a physical field is predictable from classical statistics. We compare Poseidon-B
+and DPOT on two-dimensional Navier--Stokes flows from our own solver, using best-match linear CKA,
+and decompose their agreement against named classical descriptions: the radial energy spectrum, the
+coarse-grained field and the anisotropic low-wavenumber spectrum. Raw agreement between the two
+models is largely classical. As a baseline for claims of the form ``beyond $X$'', we build
+\emph{classical surrogates}: synthetic features that contain only what $X$ predicts, plus matched
+noise. We document two traps that this baseline avoids: a leverage leak in cross-validated
+nonlinear residuals, and weight-shuffled controls that mostly measure the input. In a
+pre-registered test on new stimulus seeds, Poseidon-B and DPOT-S exceed the surrogates in 6 of 6
+cases (mean gap 0.15). In a second pre-registered test they still exceed them in 6 of 6 cases after
+turbulence statistics are also removed; 84\,\% of the gap remains. The shared structure is spatially
+resolved: in globally pooled representations it is largely classical. A third architecture,
+MPP-AViT-B, shares it only partly, and the result depends on the input adapter.
 \end{abstract}
 
+% ======================================================================================
 \section{Introduction}
-\begin{itemize}
-  \item Question: do physics foundation models of different architecture learn the same internal
-        representation of a flow? Context: convergence claims for vision/language models
-        \cit{Huh et al.\ 2024}; representational alignment \cit{Sucholutsky et al.\ 2023}.
-  \item Problem: for physical fields, much of any representation is predictable from classical
-        statistics. High raw CKA does not show shared \emph{learned} structure.
-  \item Approach: own solver and stimuli; decomposition against named classical descriptions;
-        classical surrogates as baseline; pre-registered tests on unseen seeds.
-  \item Contributions (four bullets): (1) raw convergence is largely classical; (2) surrogates built
-        from the descriptions as the baseline for ``beyond $X$'' claims, plus two documented traps;
-        (3) pre-registered evidence that Poseidon-B and DPOT-S share spatially resolved structure
-        beyond spectrum, coarse field, 2D spectrum and turbulence statistics; (4) the limit: a third
-        architecture is adapter-dependent.
-\end{itemize}
 
+Foundation models for partial differential equations are trained on different data, with different
+architectures and different input formats, yet they are asked to predict the same physics. It is
+natural to ask whether they arrive at the same internal description of a flow. For vision and
+language models, the \emph{platonic representation hypothesis} holds that representations of
+different models converge as models grow \citep{huh2024platonic}, and measuring such alignment has
+become a field of its own \citep{sucholutsky2023aligned}. For physics models the question is
+sharper, because the target is a physical field with well-known statistics.
+
+This is also what makes the question easy to answer wrongly. Any model that predicts a flow must
+encode its energy spectrum and its large-scale structure; two such models will agree on these
+regardless of how they were built. High raw similarity between two physics models is therefore not
+evidence of shared \emph{learned} structure. The informative question is whether they share
+anything \emph{beyond} what classical descriptions of the flow already determine.
+
+We study this question for two physics foundation models, Poseidon-B \citep{herde2024poseidon} and
+DPOT \citep{hao2024dpot}, on two-dimensional incompressible Navier--Stokes flows from our own solver,
+and test the result on a third model, MPP-AViT-B \citep{mccabe2024mpp}. We measure best-match linear
+CKA \citep{kornblith2019similarity} between all layers, remove named classical descriptions by linear
+regression, and compare the remaining agreement with three baselines: weight-shuffled copies of the
+models, a permutation null and classical surrogates. The surrogates follow the logic of surrogate
+data in nonlinear dynamics \citep{theiler1992surrogate}: they keep exactly the property one wants
+to rule out and randomise everything else.
+
+Our contributions are:
+\begin{enumerate}
+  \item Raw convergence between Poseidon-B and DPOT is largely classical. After removing the radial
+        spectrum, the coarse $4\times4$ field and the anisotropic 2D spectrum, early decaying flows
+        show no agreement beyond the shuffled control; late-time flows keep a clear residual.
+  \item We propose classical surrogates as the baseline for ``beyond $X$'' claims and document two
+        traps: cross-validated nonlinear removal creates shared residuals through a leverage leak,
+        and weight-shuffled controls of different architectures agree strongly because they encode
+        the same input.
+  \item In two pre-registered tests on unseen stimulus seeds, Poseidon-B and DPOT-S share structure
+        beyond the three descriptions (6/6 cases, gap 0.15) and beyond an additional block of
+        turbulence statistics (6/6, 84\,\% of the gap remains). The shared structure is spatially
+        resolved; in mean-pooled representations it is largely classical.
+  \item The limit: for a third architecture the result is adapter-dependent. MPP-AViT-B passes
+        against Poseidon-B for three of four plausible input formats and against DPOT-S for none.
+\end{enumerate}
+All decision rules for the confirmatory tests were committed before the data or the analysis they
+govern; Appendix~\ref{app:history} gives the timeline, including the claims we withdrew on the way.
+
+% ======================================================================================
 \section{Related work}
-\begin{itemize}
-  \item Representation similarity: CKA \cit{Kornblith et al.\ 2019}; Platonic representation
-        hypothesis \cit{Huh et al.\ 2024}; alignment survey \cit{Sucholutsky et al.\ 2023}.
-  \item PDE foundation models: Poseidon \cit{Herde et al.\ 2024}, DPOT \cit{Hao et al.\ 2024},
-        MPP \cit{McCabe et al.\ 2023}. Note: Walrus tried, fails plausibility (appendix).
-  \item Surrogate-data tests in nonlinear dynamics \cit{Theiler et al.\ 1992}: the null is built to
-        keep the property one wants to rule out. Our surrogates do the same for classical descriptions.
-  \item \textit{(stage ii: decide whether to add work on interpretability of neural PDE solvers; only
-        with verified references.)}
-\end{itemize}
 
-\section{Setup}
-\begin{itemize}
-  \item \textbf{Stimuli.} Own pseudo-spectral solver, periodic $128^2$, checked against an exact
-        solution. Sets: \texttt{v2}, \texttt{spec} (early decaying), \texttt{decay\_matched},
-        \texttt{forced}, \texttt{forced\_rot}, \texttt{forced\_k21} (late-time); 192 flows per set;
-        seeds 0--2 exploratory, seeds 3--5 pre-registered.
-  \item \textbf{Models.} Poseidon-B, DPOT-Ti/S, MPP-AViT-B; each with a weight-shuffled control
-        (weights permuted within every tensor). Adapters by Navier--Stokes similarity.
-  \item \textbf{Plausibility rule.} A model counts only if its relative one-step error is below
-        persistence. Numbers: Poseidon-B 0.015--0.068, DPOT-S 0.12--0.16, MPP-B (V8) 0.077--0.18 vs
-        persistence 0.29--0.34 \src{reports prereg, third}. Fails: Walrus (0/48 variants),
-        Poseidon-T/L at late times.
-  \item \textbf{Similarity.} Activations from all layers, mean- and $4\times4$-pooled; best-match
-        linear CKA (mean over layers of A of max over layers of B).
-\end{itemize}
+\paragraph{Representation similarity and convergence.}
+Centered kernel alignment \citep{kornblith2019similarity} compares representations up to orthogonal
+transformation and isotropic scaling and identifies corresponding layers across networks trained
+from different initialisations; we use its linear form. \citet{huh2024platonic} argue that
+representations of large vision and language models converge towards a shared statistical model of
+the world. \citet{sucholutsky2023aligned} give a unifying framework for representational alignment
+across machine learning, neuroscience and cognitive science. Our setting differs in one respect that
+drives the whole method: the stimuli are physical fields with known sufficient statistics, so part
+of any alignment can be named and removed.
 
-\section{Method: decomposition, surrogates and two traps}
-\begin{itemize}
-  \item \textbf{Descriptions.} (1) radial spectrum, (2) coarse $4\times4$ field, (3) anisotropic 2D
-        spectrum; Test 2 adds (4) a turbulence-statistics block (structure functions order 2--4,
-        vorticity structure function, vorticity histogram and moments, coherent vortices, energy,
-        enstrophy, palinstrophy). Removed by linear regression on principal components (10/40/20;
-        20 for block 4), exactly by group-centring for spectrum-matched groups.
-  \item \textbf{Baselines.} Weight-shuffled control; permutation null (rows permuted before removal);
-        \emph{classical surrogate}: kernel-ridge fit of each model's features from the descriptions
-        plus Gaussian noise matched to the residual; 20 noise draws.
-  \item \textbf{Trap 1, leverage leak} (Sec.~\ref{sec:traps}, Fig.~\ref{fig:kernel}).
-  \item \textbf{Trap 2, shuffled controls measure the input} (Sec.~\ref{sec:traps}).
-  \item \textbf{Pre-registration.} Decision rules fixed and published before data for seeds 3--5;
-        two amendments, both before the analysis they govern (dates in Appendix~\ref{app:history}).
-\end{itemize}
+\paragraph{PDE foundation models.}
+Poseidon \citep{herde2024poseidon} is a multiscale operator transformer with time-conditioned layer
+norms, pretrained on fluid dynamics. DPOT \citep{hao2024dpot} is an auto-regressive denoising
+operator transformer with Fourier-type mixing, pretrained on many PDE datasets, including
+Navier--Stokes data with the forcing of \citet{li2021fno}. MPP \citep{mccabe2024mpp} pretrains an
+axial vision transformer (AViT) jointly on several physical systems, including the Navier--Stokes
+data of PDEBench \citep{takamoto2022pdebench}. Walrus \citep{mccabe2025walrus} is a later
+cross-domain model from the same group; we tried it, but it did not pass our plausibility check on
+these flows (Appendix~\ref{app:adapters}). These works evaluate prediction accuracy and transfer; we
+are not aware of a comparison of their internal representations.
 
-\section{Results}
+\paragraph{Surrogate data.}
+\citet{theiler1992surrogate} test for nonlinearity in time series by generating surrogate series
+that share the linear properties of the data and are otherwise random, and by comparing a
+discriminating statistic between data and surrogates. We transfer this logic from a time series to
+a representation: the surrogate features share everything that the classical descriptions predict,
+and nothing else.
+
+% ======================================================================================
+\section{Setup}\label{sec:setup}
+
+\paragraph{Stimuli.}
+All flows come from our own pseudo-spectral solver for 2D incompressible Navier--Stokes on the
+periodic unit square at $128^2$, checked against an exact solution. Each stimulus set has 192 flows
+from two families of initial conditions. Six sets cover two regimes. The \emph{early decaying} sets \set{v2} (initial rms velocity 0.4, input
+at $t=4$) and \set{spec} (24 groups of 8 flows that start from an identical 2D spectrum with random
+phases) are smooth decaying flows shortly after initialisation; \set{v2} spans four viscosities
+from $10^{-4}$ to $6.4\times10^{-3}$. The \emph{late-time} sets use viscosities $10^{-4}$ and
+$10^{-5}$ with 48 flows per family and viscosity, start at rms 0.1 and are shown at $t=12$ with a ten-frame history at spacing 1; the target is $t=13$.
+\set{forced} uses the vorticity forcing $0.1(\sin 2\pi(x+y) + \cos 2\pi(x+y))$ of the Navier--Stokes
+data in \citet{li2021fno}, which is part of DPOT's pretraining data. \set{forced\_rot} rotates it by
+$90^\circ$, \set{forced\_k21} uses the wavevector $(2,1)$, and \set{decay\_matched} is the same
+protocol without forcing, with the same initial conditions as \set{forced}. Stimulus seeds 0--2 were
+used for exploration; seeds 3--5 were generated only after the pre-registration and used only for
+the confirmatory tests.
+
+\paragraph{Models and adapters.}
+We use the pretrained Poseidon-B, DPOT-Ti, DPOT-S and MPP-AViT-B. Each model gets the flows in its
+own format, and every adapter rests on Navier--Stokes similarity, so that the model sees the same
+flow in its native units. Poseidon receives the input state with velocities scaled by
+$a = 0.39/\mathrm{rms}(u)$ and lead time $1/a$. DPOT receives the vorticity history in channel 0, the
+other channels padded with ones as in its own data pipeline, at frame spacing 1, the unit of its
+pretraining data. MPP normalises every sample and channel by its own mean and standard deviation, so
+only the channel labels, boundary flags, number of frames and resolution remain to be chosen; we
+fixed eight variants before evaluating any of them (Appendix~\ref{app:adapters}). For every model we
+also build a \emph{weight-shuffled control}: the trained weights permuted within every tensor, which
+keeps weight norms and destroys learning.
+
+\paragraph{Plausibility.}
+A model enters the comparison only if its relative one-step error is below persistence (predicting
+no change). On the confirmatory seeds the errors are 0.015--0.068 for Poseidon-B, 0.12--0.16 for
+DPOT-S and 0.077--0.18 for MPP-AViT-B (adapter V8), against persistence 0.29--0.34; the shuffled
+controls are at 0.95--1.34. Poseidon-T and Poseidon-L fail at these late times, and Walrus fails
+with all 48 adapter variants we tried.
+
+\paragraph{Similarity measure.}
+We record activations of all layers and pool them over tokens, either to their mean or to a
+$4\times4$ grid of spatial cells whose means are concatenated. Mean pooling keeps what a layer encodes
+about the flow as a whole; $4\times4$ pooling also keeps where in the domain it is encoded. For
+column-centred feature matrices $X \in \mathbb{R}^{N\times p}$ and $Y \in \mathbb{R}^{N\times q}$ over
+the same $N$ flows, linear CKA is
+\begin{equation}
+  \cka(X, Y) = \frac{\lVert Y^\top X \rVert_F^2}{\lVert X^\top X \rVert_F \, \lVert Y^\top Y \rVert_F}
+  \label{eq:cka}
+\end{equation}
+\citep{kornblith2019similarity}. For two models $A$ and $B$ with layers $X_1,\dots,X_L$ and
+$Y_1,\dots,Y_M$ and a given pooling, \emph{best-match CKA} is
+$\frac{1}{L}\sum_{l}\max_{m}\cka(X_l, Y_m)$. It does not assume that layers correspond across
+architectures, but it is not symmetric; we always put Poseidon-B (or MPP) first, and the reverse
+direction gave the same conclusions where we checked it. Embedding layers are excluded. Since CKA and
+linear regression residuals depend on a feature matrix only through its Gram matrix, all
+computations use $N\times N$ Gram factors ($N = 192$), which makes the analysis cheap for layers with
+many thousands of features.
+
+% ======================================================================================
+\section{Method: decomposition, baselines and pre-registration}\label{sec:method}
+
+\paragraph{Classical descriptions.}
+We describe every input state by three blocks: (1) the log radial energy spectrum, (2) the
+coarse-grained $4\times4$ field of $u$, $v$ and vorticity, and (3) the log anisotropic 2D power
+spectrum for $|k_x|, |k_y| \leq 8$, which the radial spectrum cannot see. Test~2 adds (4) a block of
+turbulence statistics with 66 features: longitudinal and transverse velocity structure functions of
+order 2--4 and the vorticity structure function at eight separations from 1 to 32 cells; a 16-bin
+vorticity histogram with its standard deviation, skewness and kurtosis; the number, mean and maximum
+area and peak vorticity of coherent vortices ($|\omega| > 2\sigma$, periodic connectivity); and
+energy, enstrophy and palinstrophy. Each block is reduced to its leading principal components (10,
+40, 20 and 20), each block residualised on the previous ones.
+
+\paragraph{Removal.}
+We remove the blocks cumulatively by linear least-squares regression of each feature matrix on the
+principal components, and compute best-match CKA on the residuals. In \set{spec}, the spectrum is
+removed exactly by centring within the spectrum-matched groups.
+
+\paragraph{Baselines.}
+Remaining agreement is compared with three references. The \emph{shuffled control} is the same
+quantity for the two shuffled models. The \emph{permutation null} (95th percentile, 50
+permutations) permutes the rows of model $B$ before removal, so that the null lives in the same
+residual space as the trained value. The \emph{classical surrogate} replaces each model's feature
+matrix by an in-sample RBF kernel-ridge fit from the standardised description components (ridge
+strength by exact leave-one-out), plus independent Gaussian noise whose standard deviation per
+column matches the column's residual after the removal under test. By construction, two surrogates
+share nothing beyond what the descriptions predict, but they have the same descriptive content and
+residual size as the real features. For the confirmatory tests we draw 20 noise realisations per
+case (noise seeds 1000--1019). Written out, the surrogate for a feature matrix $X$ (in Gram-factor
+form) and a removal $R$ is
+\begin{equation}
+  \tilde X = \bar X + K(K + \lambda I)^{-1}(X - \bar X) + E\,\mathrm{diag}(s), \qquad
+  s_j = \mathrm{sd}\big(R(X)_{\cdot j}\big), \quad E_{ij} \sim \mathcal{N}(0, 1),
+  \label{eq:surrogate}
+\end{equation}
+where $K$ is the RBF kernel on the standardised description components, $\bar X$ holds the column
+means and $\lambda$ is chosen by exact leave-one-out error. Each model has its own noise stream. The
+surrogate CKA is then computed exactly like the trained one: the same removal $R$ is applied to both
+surrogate models before best-match CKA. Because the fit is nonlinear and in-sample, the surrogate can
+contain more classical information than linear removal takes out; it is a conservative baseline in
+this respect. The \emph{gap} of a case is the trained CKA minus the mean of its 20 surrogate CKAs.
+
+\paragraph{Procedure.} A test of the form ``models $A$ and $B$ share structure beyond $X$'' then runs
+as follows. (i) Check that both models predict the stimuli better than persistence. (ii) Compute
+best-match CKA after removing $X$, for the trained models, the shuffled controls and under
+permutation. (iii) Build surrogates for both models from $X$ (Eq.~\ref{eq:surrogate}), with noise
+matched to the residual after removing $X$, and compute the same CKA for many noise draws. (iv)
+Compare the trained value with the distribution of surrogate values, case by case, with a threshold
+on the mean gap that is fixed in advance. Steps (ii) and (iii) use identical removal code, so any
+artefact of the removal affects both sides.
+
+\paragraph{Pre-registration.}
+After the exploratory analysis on seeds 0--2 we committed a pre-registration (supplementary
+material) before any data for seeds 3--5 existed. Its rule, applied to Poseidon-B vs DPOT-S with
+$4\times4$ pooling on \set{decay\_matched} and \set{forced}, seeds 3--5: a case passes if the
+trained CKA lies above the 95th percentile of its 20 surrogate CKAs; the result is \emph{confirmed}
+if at least 5 of 6 cases pass \emph{and} the mean of (trained $-$ mean surrogate) is at least 0.05.
+A second pre-registration added Test~2 (block 4) and Test~3 (a third architecture) with the same
+rule. Two amendments were made, each before the analysis it governs; the timeline is in
+Appendix~\ref{app:history}.
+
+% ======================================================================================
+\section{Results}\label{sec:results}
+
 \subsection{Raw convergence is largely classical}
-\begin{itemize}
-  \item Fig.~\ref{fig:decomp}: raw $4\times4$ CKA 0.58 (early) / 0.94 (late) for Poseidon-B vs
-        DPOT-S; after the three descriptions 0.21--0.24 (early, below shuffled 0.30--0.31) and
-        0.51--0.57 (late, shuffled 0.30--0.31) \src{pcs\_10\_40\_20}.
-  \item Classical surrogate reaches the trained value in early sets; in late sets it reaches
-        0.39--0.42, below trained \src{lin\_surrogate\_2dspec}. These seeds are exploratory.
-\end{itemize}
 
-\subsection{Pre-registered confirmation on new seeds}
-\begin{itemize}
-  \item Rule: pass if trained $>$ 95th percentile of 20 surrogates in $\geq 5/6$ cases and mean
-        gap $\geq 0.05$.
-  \item Result: 6/6, mean gap 0.151; trained above all 20 draws in every case
-        (Fig.~\ref{fig:prereg}, left). Reported: DPOT-Ti and mean pooling also 6/6 (mean-pooled gap
-        about 0.07) \src{report prereg}.
-\end{itemize}
+Figure~\ref{fig:decomp} shows the agreement between Poseidon-B and DPOT-S on seeds 0--2 as the three
+descriptions are removed. Raw $4\times4$ agreement is 0.58 in the early decaying sets and 0.94 in the
+late-time sets. After all three removals it falls to 0.21--0.24 in the early sets, below the shuffled
+control (0.30--0.31), and to 0.51--0.57 in the late-time sets, above the shuffled control
+(0.30--0.31) and the null (0.13--0.17). The classical surrogate reaches the trained value in the
+early sets (0.20 and 0.24) but not in the late-time sets (0.39--0.42). In the early sets the
+agreement rises from 0.58 to 0.90 when the radial spectrum is removed. CKA is normalised by the total
+variance of each representation, so removing a description need not lower it; we report this as an
+observation and have not analysed its cause.
 
-\subsection{Test 2: the gap survives turbulence statistics}
-\begin{itemize}
-  \item With block 4 removed and surrogates rebuilt from all four blocks: 6/6, mean gap 0.126,
-        84\,\% of the earlier gap (Fig.~\ref{fig:prereg}, right) \src{report sf}.
-  \item Spatially resolved vs global: after mean pooling the block explains most of the gap
-        (ratio 0.40); for Poseidon-B vs DPOT-Ti it closes it (2/6). Seeds 0--2 and
-        \texttt{forced\_rot}/\texttt{forced\_k21} (reported): 12/12 in $4\times4$.
-\end{itemize}
-
-\subsection{Test 3: a third architecture, adapter-dependent}
-\begin{itemize}
-  \item MPP-AViT-B passes plausibility with 4 of 8 adapter variants. The rule to pick one was not
-        fixed in advance; Amendment 2 repeats the test for all passing variants.
-  \item Fig.~\ref{fig:third}: at 128\,px (V3/V4, numerically identical, and V6) MPP vs Poseidon-B
-        passes (6/6, gap 0.082--0.095); MPP vs DPOT-S is above the 95th percentile in 6/6 cases but
-        misses the 0.05 threshold (gap 0.039--0.047). At 256\,px (V8) neither pair passes (3/6, 0.011;
-        0/6, 0.000). By the rule: \emph{variant-dependent} \src{report third-variants}.
-\end{itemize}
-
-\section{Two traps for ``beyond $X$'' claims}\label{sec:traps}
-\begin{itemize}
-  \item \textbf{Leverage leak.} Cross-validated kernel removal seemed to show shared structure in every
-        set. Surrogates that share nothing beyond the descriptions reach about 0.26 under that method
-        (null about 0.08); residual norms of both models correlate with each other (Spearman
-        0.75--0.84) and with isolation in description space; CKA swings with kernel width
-        (\texttt{v2}: 0.73 at $\times\tfrac12$ to 0.24 at $\times2$) (Fig.~\ref{fig:kernel})
-        \src{report leak}.
-  \item \textbf{Shuffled controls measure the input.} Raw $4\times4$, seed 0: shuffled MPP vs shuffled
-        Poseidon-B 0.88--0.90 for every adapter variant, above trained MPP; Poseidon-B vs its own
-        shuffled copy 0.93; trained MPP vs its shuffled copy 0.74--0.85 at 128\,px, 0.62--0.66 at
-        256\,px \src{report third-variants}. Consequence: shuffled controls are not a sufficient
-        baseline; surrogates built from $X$ are.
-\end{itemize}
-
-\section{Limitations}
-\begin{itemize}
-  \item Cross-architecture generality not established (Test 3 adapter-dependent).
-  \item Only smooth, late-time flows; in early decaying sets the surrogates reach the trained value.
-  \item Two 2D Navier--Stokes regimes (decaying, forced); one resolution; 192 flows per set.
-  \item ``Classical'' means the four named blocks; the residual is not yet named physically.
-  \item Linear removal on principal components; PC counts fixed (sensitivity in appendix).
-\end{itemize}
-
-\section{Conclusion}
-\begin{itemize}
-  \item Three sentences: largely classical raw convergence; surrogate baseline and traps; shared
-        spatially resolved structure for Poseidon-B and DPOT-S, partial and adapter-dependent for MPP.
-\end{itemize}
-
-% ------------------------------------------------------------------ figures
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_decomposition.pdf}
   \caption{Raw agreement and stepwise linear removal of the three classical descriptions,
   Poseidon-B vs DPOT-S, $4\times4$ pooling, seeds 0--2 (exploratory). Left and middle: means over the
   early decaying sets and over the four late-time sets. Right: per set after all three removals,
-  with the classical surrogate (dm = \texttt{decay\_matched}, f = \texttt{forced}); bars are means,
+  with the classical surrogate (dm = \set{decay\_matched}, f = \set{forced}); bars are means,
   dots single seeds.}
   \label{fig:decomp}
 \end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Agreement left after removing the three descriptions, Poseidon-B vs DPOT-S, $4\times4$ pooling,
+mean over seeds 0--2 (exploratory). Surrogate: one noise draw per seed.}
+\label{tab:seeds012}
+\begin{tabular}{llcccc}
+\toprule
+Set & Flows & trained & shuffled & null 95\,\% & surrogate \\
+\midrule
+\set{v2}            & decaying, rms 0.4, $t=4$            & 0.21 & 0.30 & 0.09 & 0.20 \\
+\set{spec}          & decaying, spectrum-matched groups   & 0.24 & 0.31 & 0.07 & 0.24 \\
+\set{decay\_matched} & decaying, rms 0.1, $t=12$          & 0.56 & 0.31 & 0.17 & 0.42 \\
+\set{forced}        & same, with DPOT's training forcing  & 0.53 & 0.30 & 0.14 & 0.39 \\
+\set{forced\_rot}   & same, forcing rotated $90^\circ$    & 0.51 & 0.30 & 0.13 & 0.39 \\
+\set{forced\_k21}   & same, forcing at wavevector $(2,1)$ & 0.57 & 0.31 & 0.17 & 0.42 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These seeds suggested the hypothesis tested below, so we treat them as exploratory. They also show
+the size of the effect that the confirmatory tests have to explain: the surrogate already reaches
+0.39--0.42, so most of the residual agreement in the late-time sets is still classical, and the
+question is whether the gap of about 0.15 above it is real.
+
+\subsection{Pre-registered confirmation on new seeds}
+
+On the new seeds 3--5 the trained value lies above the 95th percentile of the surrogates in all six
+cases, and above the maximum of the 20 draws in every case (Figure~\ref{fig:prereg}, left). The mean
+gap is 0.151 against the threshold of 0.05. By the pre-registered rule the result is confirmed.
+Per case, the trained value lies between 0.537 and 0.589 and the surrogate mean between 0.394 and
+0.429, and the 20 draws of a case span 0.01--0.03; the gap varies between 0.142 and 0.160,
+with little difference between the decaying and the forced set. The surrogates themselves lie above
+both conventional references, the shuffled control (0.28--0.34) and the permutation null
+(0.13--0.17). A test against those references alone would therefore have credited the classical
+part of the agreement to shared learned structure. The reported, non-decisive comparisons agree:
+Poseidon-B vs DPOT-Ti passes 6/6 with gap 0.157, and mean pooling passes 6/6 for both DPOT sizes
+with smaller gaps (Table~\ref{tab:pooling}).
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_prereg.pdf}
   \caption{Pre-registered tests on new seeds 3--5. Trained value (diamond) against 20 surrogate draws
   and their 95th percentile, Poseidon-B vs DPOT-S, $4\times4$. Left: three descriptions removed
-  (pre-registration 1). Right: four blocks removed, surrogates built from all four (Test 2).}
+  (pre-registration 1). Right: four blocks removed, surrogates built from all four (Test~2).}
   \label{fig:prereg}
 \end{figure}
+
+
+\subsection{Test 2: the gap survives turbulence statistics}
+
+The three descriptions are not the only classical statistics of a turbulent flow. Test~2 adds the
+fourth block of structure functions, vorticity statistics, coherent vortices and global invariants,
+removes it after the other three, and rebuilds the surrogates from all four blocks. The trained
+value still exceeds the surrogates' 95th percentile in 6 of 6 cases, and the maximum of the 20 draws
+in every case, with mean gap 0.126 (Figure~\ref{fig:prereg}, right). The ratio to the earlier gap is 0.84: the new block explains about
+a sixth of it. The gap shrinks because the surrogates rise (from 0.41 to 0.46 on average), not
+because the trained value falls; the trained value rises slightly (0.56 to 0.58), as do the control
+and the null. The reported cases agree: on seeds 0--2, including \set{forced\_rot} and
+\set{forced\_k21}, the $4\times4$ comparison passes 12/12 for both DPOT sizes.
+
+\begin{table}[t]
+\centering
+\caption{The shared structure is spatially resolved. Cases above the surrogate 95th percentile and
+mean gap (trained $-$ mean surrogate) for $4\times4$ and mean pooling, seeds 3--5. Pre-registration~1
+removes three descriptions, Test~2 four blocks. Decisive cells are Poseidon-B vs DPOT-S, $4\times4$;
+the others are reported.}
+\label{tab:pooling}
+\begin{tabular}{llcccc}
+\toprule
+ & & \multicolumn{2}{c}{$4\times4$ pooling} & \multicolumn{2}{c}{mean pooling} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Test & Pair & passed & gap & passed & gap \\
+\midrule
+Pre-registration 1 & Poseidon-B vs DPOT-S  & 6/6 & 0.151 & 6/6 & 0.073 \\
+                   & Poseidon-B vs DPOT-Ti & 6/6 & 0.157 & 6/6 & 0.065 \\
+Test 2             & Poseidon-B vs DPOT-S  & 6/6 & 0.126 & 6/6 & 0.060 \\
+                   & Poseidon-B vs DPOT-Ti & 6/6 & 0.155 & 2/6 & 0.020 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:pooling} shows where the gap lives. With $4\times4$ pooling it is stable across both
+tests and both DPOT sizes (0.126--0.157). With mean pooling it is about half as large already after
+three descriptions, and the turbulence block removes most of the rest: for Poseidon-B vs DPOT-S the
+gap falls to 0.060, for Poseidon-B vs DPOT-Ti to 0.020 with only 2 of 6 cases passing. What the two
+models share as global summaries is therefore largely classical turbulence statistics; what remains
+beyond them is resolved in space.
+
+\subsection{Test 3: a third architecture, adapter-dependent}
+
+Test~3 repeats the pre-registered comparison with MPP-AViT-B against Poseidon-B and against DPOT-S.
+MPP passes the plausibility check with 4 of its 8 adapter variants. All four use the labels of the
+compressible Navier--Stokes fields; with the incompressible labels the model's error stays near 0.98
+whatever else is varied. The rule for choosing one of the passing variants was not fixed in advance.
+We first analysed the variant with the smallest mean error (V8, 256\,px), then fixed in Amendment~2,
+before any further analysis, that the test is repeated for every passing variant and that the
+conclusion ``does not generalise'' stands only if at most one variant yields a passing pair.
+
+Figure~\ref{fig:third} shows the result. At 128\,px (V3, V4, V6), MPP vs Poseidon-B passes in all
+6 cases with gaps of 0.082--0.095. MPP vs DPOT-S lies above the surrogates' 95th percentile in all
+6 cases but misses the 0.05 threshold for the mean gap (0.039--0.047). At 256\,px (V8) neither pair
+passes (3/6 with gap 0.011; 0/6 with gap 0.000; Table~\ref{tab:third}). Three variants therefore give ``partial'', one gives
+``does not generalise'', and by Amendment~2 the result is \emph{variant-dependent}. V3 and V4 differ
+only in two constant input channels, which MPP's per-channel normalisation sets to zero; their
+features agree to $3\times10^{-5}$, so there are three distinct passing adapters, of which two give
+``partial''.
+
+\begin{table}[t]
+\centering
+\caption{Test~3 per adapter variant: cases above the surrogate 95th percentile and mean gap, $4\times4$,
+three descriptions removed, seeds 3--5 of \set{decay\_matched} and \set{forced}.}
+\label{tab:third}
+\begin{tabular}{llcccccl}
+\toprule
+ & & \multicolumn{2}{c}{MPP vs Poseidon-B} & \multicolumn{2}{c}{MPP vs DPOT-S} & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Variant & Input & passed & gap & passed & gap & & Result \\
+\midrule
+V3 & 128\,px, 10 frames, 4 fields & 6/6 & 0.082 & 6/6 & 0.039 & & partial \\
+V4 & 128\,px, 10 frames, 2 fields & 6/6 & 0.082 & 6/6 & 0.039 & & partial \\
+V6 & 128\,px, 4 frames, 4 fields  & 6/6 & 0.095 & 6/6 & 0.047 & & partial \\
+V8 & 256\,px, 10 frames, 4 fields & 3/6 & 0.011 & 0/6 & 0.000 & & does not generalise \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A third architecture thus shares part of the structure, with Poseidon-B more than with
+DPOT-S, and not robustly across input formats.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_third.pdf}
-  \caption{Test 3: gap between trained value and surrogate mean per case for MPP-AViT-B, for every
+  \caption{Test~3: gap between trained value and surrogate mean per case for MPP-AViT-B, for every
   adapter variant that passes plausibility (fr.\ = input frames, f.\ = input fields). Filled: case
   above the surrogate 95th percentile. Dashed: pre-registered threshold 0.05 for the mean gap.
   Dotted: gap of Poseidon-B vs DPOT-S on the same cases.}
   \label{fig:third}
 \end{figure}
 
+
+% ======================================================================================
+\section{Two traps for ``beyond \texorpdfstring{$X$}{X}'' claims}\label{sec:traps}
+
+\paragraph{The leverage leak of cross-validated nonlinear removal.}
+Linear removal can miss nonlinear classical information, so an obvious step is to remove the
+descriptions with a kernel regression, cross-validated to avoid overfitting. On seeds 0--2 this
+appeared to show shared structure in every set, including the early decaying ones where linear
+removal had shown none. The surrogates reveal this as an artefact. Two surrogate models, which share
+nothing beyond the descriptions by construction, reach a CKA of about 0.26 (0.22--0.27) after
+cross-validated kernel removal, far above the permutation null of about 0.08. The mechanism is
+leverage: out-of-sample residuals are largest for stimuli that are isolated in description space, in
+both models alike. The per-stimulus residual norms of Poseidon-B and DPOT-S correlate with each other
+(Spearman 0.75--0.84) and with isolation in description space (0.71--0.95). The result also swings
+with the kernel width: in \set{v2} the trained value falls from 0.73 at half the default width to
+0.24 at twice the width (Figure~\ref{fig:kernel}). Neither the shuffled control nor the permutation
+null catches this; only a surrogate built from the descriptions does. Normalising each residual row
+to unit norm did not remove the effect in the late-time sets, so the leak does not act through the
+row norm alone. We did not repair the method; we withdrew the claim and use linear removal, against
+which the surrogates are calibrated.
+
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{figures/fig_kernel.pdf}
   \caption{The leverage leak. Agreement after cross-validated kernel removal depends strongly on the
   kernel width; seed 0, Poseidon-B vs DPOT-S, $4\times4$. A classical surrogate, which shares nothing
-  beyond the descriptions by construction, reaches about 0.26 at the default width. Dotted: trained
-  value after linear removal.}
+  beyond the descriptions by construction, reaches about 0.26 at the default width (surrogates were
+  computed at the default width only). Dotted: trained value after linear removal.}
   \label{fig:kernel}
 \end{figure}
 
+
+\paragraph{Weight-shuffled controls measure the input.}
+A shuffled control keeps the architecture and weight norms and destroys learning, and is the usual
+baseline for representational similarity. Across architectures it is not a lower bound for learned
+agreement. On raw $4\times4$ features (seed 0), shuffled MPP and shuffled Poseidon-B agree at
+0.88--0.90 for every MPP adapter, more than trained MPP agrees with trained Poseidon-B, and
+Poseidon-B agrees with its own shuffled copy at 0.93. Shuffled networks of different architectures
+are random encoders of the same input field and therefore agree with each other. How far training
+moves MPP from its shuffled copy depends on the input format: CKA between trained and shuffled MPP is
+0.74--0.85 at 128\,px and 0.62--0.66 at 256\,px. In the MPP comparisons the shuffled control lies
+above the trained value even after removal (0.59--0.70 vs 0.40--0.49 at 128\,px against Poseidon-B).
+For ``beyond $X$'' claims, shuffled controls are not a sufficient baseline; surrogates built from
+$X$ are.
+
+% ======================================================================================
+\section{Discussion}
+
+\paragraph{What the tests do and do not show.}
+The confirmatory tests show that two models share a component of their representations that four
+named classical descriptions do not predict, linearly or through the kernel fit inside the
+surrogates. They do not show that the two representations are the same, nor that the shared
+component is ``physics beyond classical turbulence theory''; it is defined by what it is not. The
+claim is also bounded by the descriptions we chose. A fifth block could explain more of the gap; the
+second test shows that adding a substantial block of turbulence statistics explained about a sixth.
+
+\paragraph{Training distribution.}
+The \set{forced} flows use the forcing of DPOT's pretraining data, which could make DPOT's
+representation of them special. Three observations argue against this as the source of the shared
+structure. The matched set without forcing, \set{decay\_matched}, shows the same gap in both
+confirmatory tests. On seeds 0--2, the sets with the forcing rotated by $90^\circ$ or at another
+wavevector pass the Test-2 comparison in all cases (for \set{forced\_rot}, gaps 0.090--0.123). And
+the gap is as large for DPOT-Ti as for DPOT-S.
+
+\paragraph{Spatially resolved, globally classical.}
+Mean pooling discards where in the domain a feature is active and keeps only what a layer encodes
+about the flow as a whole. That the gap survives the turbulence block with $4\times4$ pooling but
+largely disappears with mean pooling (Table~\ref{tab:pooling}) therefore locates the shared
+non-classical component in the spatial arrangement of the representation. The global summaries that
+both models compute are, to a good approximation, the classical statistics we removed. A natural
+next step is to name the spatially resolved residual, for example by local descriptions of coherent
+structures; we have not done this.
+
+\paragraph{The third architecture.}
+MPP agrees with Poseidon-B beyond the surrogates for three of its four plausible adapters, and with
+DPOT-S for none, although DPOT-S is the model trained on data closest to the forced flows. We cannot
+say from these data whether this reflects architecture, training data, prediction horizon or input
+resolution. The dependence on the adapter is itself a finding: representational comparisons of
+models that need input adapters inherit the adapter as a free parameter, and a rule for choosing it
+belongs in the pre-registration.
+
+\paragraph{Recommendations.}
+For claims that two scientific models share structure ``beyond $X$'' we suggest: name $X$ and
+remove it explicitly; build surrogates from $X$ and test against their distribution rather than
+against shuffled controls or permutation nulls alone; prefer linear removal whose behaviour the
+surrogates can calibrate; and fix the rules for adapters and analysis choices before seeing new data.
+
+% ======================================================================================
+\section{Limitations}
+
+The evidence concerns two models. For a third architecture the result depends on the input format,
+so cross-architecture generality is not established, and we do not claim it for PDE foundation models
+in general. The flows are smooth and late-time; in the early decaying sets the surrogates reach the
+trained value. All stimuli are 2D incompressible Navier--Stokes at one resolution, in two regimes,
+with 192 flows per set. ``Classical'' means the four named blocks; the residual beyond them is
+spatially resolved but not yet named physically. Removal is linear on principal components with
+fixed counts; the exploratory sensitivity analysis with 5/30/20 and 3/20/15 components gave the same
+picture, but the confirmatory tests used one setting. The surrogates are one construction among
+several possible ones; they are conservative in their descriptive content, but their noise model
+(independent Gaussian noise per Gram-factor column) is a choice. Finally, Test~3 needed an amendment
+because the rule for choosing an adapter was missing; we report all variants.
+
+% ======================================================================================
+\section{Conclusion}
+
+Raw convergence between Poseidon-B and DPOT is largely classical, and the obvious controls do not
+show this: shuffled networks agree because they see the same input, and cross-validated
+nonlinear removal creates agreement through leverage. Surrogates built from the classical
+descriptions provide the baseline that both traps require. Against this baseline, and pre-registered
+on new data, Poseidon-B and DPOT-S share spatially resolved structure that the radial spectrum, the
+coarse field, the anisotropic spectrum and turbulence statistics do not explain. Whether this is a
+property of physics foundation models in general is open: MPP-AViT-B shares it only partly and
+depending on its input adapter. Code will be released.
+
+\bibliography{refs}
+\bibliographystyle{tmlr}
+
+% ======================================================================================
+\clearpage
 \appendix
-\section{History of the analysis and amendments}\label{app:history}
-\begin{itemize}
-  \item 13 Dec 2026: first claim, regime-dependent convergence attributed to forcing
-        (\texttt{forced}, \texttt{forced\_rot}, \texttt{forced\_k21}).
-  \item 14 Dec 2026: permutation null corrected (rows permuted before removal);
-        \texttt{decay\_matched} shows the effect without forcing $\Rightarrow$ forcing claim withdrawn.
-  \item 14 Dec 2026: cross-validated kernel removal suggests shared structure in every set; leak test
-        with surrogates $\Rightarrow$ withdrawn as artefact.
-  \item 15 Dec 2026: linear surrogate test; pre-registration 1 committed before data for seeds 3--5;
-        Amendment 1 (equivalence criterion to float32 rounding, before data); confirmation 6/6.
-  \item 15 Dec 2026: pre-registration 2 (Tests 2 and 3) committed before analysis.
-  \item 16 Dec 2026: Test 2 and Test 3 (V8); Amendment 2 (all passing variants) committed before that
-        analysis; result variant-dependent.
-\end{itemize}
 
-\section{Adapters and plausibility}
-\begin{itemize}
-  \item Per model: input format, similarity scaling, frames. Table: all 8 MPP variants with errors on
-        both sets; Walrus 0/48; Poseidon-T/L.
-\end{itemize}
+\section{Timeline of rules, data and analyses}\label{app:history}
 
-\section{Full tables}
-\begin{itemize}
-  \item Per case for pre-registration 1, Test 2, Test 3 (each variant); seeds 0--2 per set; mean
-        pooling; DPOT-Ti. All numbers from the result files.
-\end{itemize}
+The pre-registration and both amendments are provided as supplementary material
+(\texttt{PREREG.md}, identical to the committed file). Table~\ref{tab:timeline} lists, for each
+rule, when it was committed and when the data or analysis it governs was produced. Times are local
+commit and file times. Timestamped public commits will be linked in the camera-ready version.
+
+\begin{table}[h]
+\centering
+\caption{When each rule was fixed, and when the data or analysis it governs was produced (2026).}
+\label{tab:timeline}
+\small
+\begin{tabular}{p{3.3cm}p{2.3cm}p{8.6cm}}
+\toprule
+Rule & Committed & Data and analysis governed by it \\
+\midrule
+Pre-registration 1 & 15 Dec, 10:14 & Stimuli for seeds 3--5 written 15 Dec, 17:18 (generated after Amendment~1); analysis files 17:36. \\
+Amendment 1 (equivalence criterion for the local runner) & 15 Dec, 15:29 & Before any data for seeds 3--5; equivalence check on an existing case passed before generation. \\
+Pre-registration 2 (Tests 2 and 3) & 15 Dec, 20:41 & Stimuli and features for seeds 0--5 already existed, as stated in the pre-registration; Test~2 analysis from 21:46 (first result file 21:53); MPP adapter and plausibility from 21:46; Test~3 analysis files from 16 Dec, 12:43. \\
+Amendment 2 (all passing MPP variants) & 16 Dec, 19:08 & Written after the V8 result and the plausibility of all variants were known, as the amendment states; analysis of V3, V4, V6 started 19:09 (first result file 19:28). One V6 feature file for seed 0 existed before, from the variant choice. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Claims withdrawn on the way.}
+On 13 December we attributed the residual agreement in the forced sets to the forcing, which is part
+of DPOT's training distribution. On 14 December, after correcting the permutation null (rows are now
+permuted before removal), the matched decaying set \set{decay\_matched}, which uses the same protocol
+without forcing, showed the same residual; the forcing claim was withdrawn. Also on 14 December,
+cross-validated kernel removal suggested shared structure in every set; the surrogate test
+(Section~\ref{sec:traps}) identified it as an artefact and it was withdrawn. On 15 December the
+linear surrogate test on seeds 0--2 showed the gap that pre-registration~1 then tested on new seeds.
+
+\section{Adapters and plausibility}\label{app:adapters}
+
+\paragraph{MPP-AViT-B.} The eight adapter variants were fixed before the first evaluation.
+Table~\ref{tab:mpp} gives the relative errors on seed 0. Persistence is 0.295 (\set{decay\_matched})
+and 0.324 (\set{forced}). Features are the outputs of the 12 processor blocks at the last input
+frame, on the token grid of patch size 16, pooled as for the other models.
+
+\begin{table}[h]
+\centering
+\caption{MPP-AViT-B adapter variants and relative one-step errors on seed 0 (192 flows per set).}
+\label{tab:mpp}
+\small
+\begin{tabular}{lllcccc}
+\toprule
+Variant & Field labels & Boundary & Frames & Resolution & \set{decay\_matched} & \set{forced} \\
+\midrule
+V1 & incompressible ($u$, $v$) & periodic & 10 & 128 & 0.979 & 0.979 \\
+V2 & incompressible & non-periodic & 10 & 128 & 0.978 & 0.979 \\
+V3 & compressible ($u$, $v$, $\rho=1$, $p=0$) & periodic & 10 & 128 & 0.120 & 0.165 \\
+V4 & compressible ($u$, $v$) & periodic & 10 & 128 & 0.120 & 0.165 \\
+V5 & incompressible & periodic & 4 & 128 & 0.978 & 0.979 \\
+V6 & compressible, 4 fields & periodic & 4 & 128 & 0.117 & 0.131 \\
+V7 & incompressible & periodic & 10 & 256 (Fourier) & 0.979 & 0.979 \\
+V8 & compressible, 4 fields & periodic & 10 & 256 (Fourier) & 0.077 & 0.170 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On seeds 3--5 the passing variants have errors 0.118--0.122 / 0.167--0.170 (V3, V4), 0.116--0.119 /
+0.130 (V6) and 0.077--0.078 / 0.175--0.179 (V8) on \set{decay\_matched} / \set{forced}; the shuffled
+MPP is at 1.02--1.16.
+
+\paragraph{Other models.} On \set{v2}, Poseidon-T (0.409) and Poseidon-L (0.670) fail against
+persistence 0.277, since they were pretrained on short times only; Poseidon-B (0.125) and DPOT-Ti/S/M
+(0.156--0.182) pass. Walrus did not pass with any of 48 adapter variants. For DPOT on \set{v2} the
+frame spacing 0.4 was the only setting clearly better than persistence among spacings 0.05--0.5 and a
+transposed layout.
+
+\section{Further results}
+
+\paragraph{Spectrum test.} In \set{spec}, the log spectrum at input time is 99.6\,\% group-determined.
+Raw mean-pooled agreement of Poseidon-B and DPOT-S is 0.77 against 0.18 for the shuffled control;
+after exact removal of the spectrum by group-centring it is 0.08 against 0.06.
+
+\paragraph{Test 2, per case.} Trained / surrogate mean / surrogate 95th percentile, $4\times4$,
+Poseidon-B vs DPOT-S: \set{decay\_matched} seeds 3, 4, 5: 0.602 / 0.472 / 0.477, 0.598 / 0.470 /
+0.480, 0.604 / 0.470 / 0.477; \set{forced} seeds 3, 4, 5: 0.554 / 0.437 / 0.445, 0.560 / 0.438 / 0.447,
+0.571 / 0.443 / 0.455.
+
+\paragraph{Pre-registration 1, per case.} Same format: \set{decay\_matched} 0.589 / 0.429 / 0.434,
+0.576 / 0.424 / 0.430, 0.579 / 0.425 / 0.431; \set{forced} 0.537 / 0.394 / 0.400, 0.540 / 0.395 /
+0.405, 0.555 / 0.403 / 0.414.
 
 \section{Descriptor definitions and checks}
-\begin{itemize}
-  \item Exact definitions of the four blocks; separations; analytic test ($\sin 2\pi x$); PC counts
-        and sensitivity (3/20/15, 5/30/20, 10/40/20).
-\end{itemize}
+
+Structure functions use increments $\delta_r a = a(\mathbf{x} + r\mathbf{e}) - a(\mathbf{x})$ on the
+periodic grid at $r \in \{1, 2, 3, 4, 7, 12, 20, 32\}$ cells, longitudinal ($u$ along $x$, $v$ along
+$y$) and transverse ($v$ along $x$, $u$ along $y$), averaged over both axes. Strictly positive
+features enter as logarithms; all are standardised before the principal components. The block was
+checked on analytic fields: for $u = \sin 2\pi x$ the second-order longitudinal structure function is
+$\sin^2(\pi r/128)$ and the fourth-order one $3\sin^4(\pi r/128)$, energy is $1/4$, enstrophy $\pi^2$,
+palinstrophy $4\pi^4$, and vortex labelling joins regions across both periodic boundaries. In the
+exploratory analysis the components 10/40/20, 5/30/20 and 3/20/15 gave the same picture for the
+linear removal.
 
 \section{Compute and equivalence}
-\begin{itemize}
-  \item Cloud CPU for seeds 0--2, local CPU for seeds 3--5 after the Amendment-1 equivalence check
-        (stimuli $\leq 10^{-6}$, CKA $\geq 0.999$, analysis within 0.01); run times.
-\end{itemize}
+
+Seeds 0--2 were generated and analysed on cloud CPU containers. Seeds 3--5 and Tests 2 and 3 ran on a
+local CPU, after the Amendment-1 equivalence check on an existing case (\set{forced}, seed 0): maximum
+relative stimulus deviation $6.1\times10^{-8}$ (criterion $10^{-6}$), minimum CKA between local and
+cloud features 1.000000 over 84 matrices (criterion 0.999), and analysis deviations of at most
+$6\times10^{-6}$ (criterion 0.01). A $256$\,px MPP extraction took 36--95 minutes per model and case
+on CPU.
 
 \end{document}
