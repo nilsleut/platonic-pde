@@ -136,3 +136,54 @@ variant (4 of 8). The rule itself is unchanged.
 
 30 Dec 2026: The classical surrogates used above are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. Under revision.
 Audit: `scripts/posthoc/surrogate_audit.py`, `results/analysis/surrogate_audit/`.
+
+## Calibration, exploratory (30 Dec 2026, committed before procedures (b) and (c) were computed)
+
+Question: can residual agreement after a classical prediction learned on other seeds
+(`scripts/posthoc/pooled_seeds.py`) tell shared **non-classical** from shared **classical** structure
+when the answer is known? This is a calibration on synthetic model pairs, not a test of the real models.
+
+**Synthetic pairs** (`scripts/posthoc/calibration.py`), on the 1152 existing flows of `decay_matched`
+and of `forced`. Each model consists of a linear classical part taken from a randomly drawn real layer,
+an unshared part (its own random convolutional network applied to the input field) and a shared part S.
+Eigenvalue decay, linear R2 and residual variance follow the real layer.
+
+| Scenario | Shared beyond the linear classical part |
+| --- | --- |
+| S0 | nothing |
+| S1a | smooth nonlinear functions of 6 leading description components |
+| S1b | smooth nonlinear functions of all 69 description components (hard to learn) |
+| S2 | functions of the phases of the fine field (6 <= k <= 12) |
+| S2half | as S2, half the shared share of variance |
+| S3 | S1b and S2 in equal parts |
+
+The shared share of the residual variance (`RHO` in the code) was set on 6 separate pilot pairs so that
+procedure (a) gives a residual CKA of about 0.44, as in the real models. Only (a) and out-of-sample R2
+were looked at in the pilot. The classical predictor explains -0.002 of S2 out of sample (960 flows),
+0.06-0.09 of S1b and 0.19-0.24 of S1a.
+
+**Procedures** (each value: mean over the six held-out seeds; linear + kernel prediction, three blocks):
+
+- (a) residual CKA with 960 training flows;
+- (b) as (a), but models A and B are predicted from disjoint halves of the training flows (480 each,
+  balanced over the four flow cells; mean of both assignments);
+- (c) (b) at 160, 240, 320 and 480 flows per half, least-squares fit of c + s * N^(-1/2); the value is c.
+
+**Rule.** Threshold per procedure and set: mean + 3 standard deviations of 10 S1b pairs (100-109).
+A pair passes if its value is above the threshold. A procedure is **calibrated** if, on 20 new pairs per
+scenario (200-219) and in both sets, at most 1 of 20 passes in each of S0, S1a and S1b, and at least
+16 of 20 pass in each of S2half and S3.
+
+- **One is calibrated:** a new decision rule and new seeds follow.
+- **None is calibrated:** the question is not decidable with this approach and amount of data. No further
+  procedures are tried.
+
+**Limits known before the computation:**
+
+1. S1b, S2 and S3 are matched in (a), and S2half lies below them by construction. So (a) can hardly
+   pass, and (b) only if it changes the order. The informative procedure is (c).
+2. The result depends on how hard S1b is to learn, which is a choice. Here the nonlinear predictor
+   explains 0.10-0.11 of its linear residual, less than in the real models (0.15-0.23), so S1b is
+   the harder case. A shared classical function that cannot be learned at all from 960 flows cannot be
+   told from S2 by any of these procedures. This is reported as S1bhard, outside the rule.
+3. Every synthetic model has one layer; the real comparison takes the best match over layers.
