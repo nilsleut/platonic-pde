@@ -131,3 +131,8 @@ variant (4 of 8). The rule itself is unchanged.
 - **«Does not generalize» stands** if at most one variant yields «Generalizes» or «Partial».
 - **«Variant-dependent»** otherwise. The README then reports the Test 3 result as
   adapter-dependent.
+
+## Addendum, 30 Dec 2026 (after all results; the text above is unchanged)
+
+30 Dec 2026: The classical surrogates used above are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. Under revision.
+Audit: `scripts/posthoc/surrogate_audit.py`, `results/analysis/surrogate_audit/`.

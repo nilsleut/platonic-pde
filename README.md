@@ -1,5 +1,7 @@
 # platonic-pde
 
+> **30 Dec 2026: The classical surrogates used below are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. Under revision.**
+
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
