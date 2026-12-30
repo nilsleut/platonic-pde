@@ -1,116 +1,32 @@
 # platonic-pde
 
-> **30 Dec 2026: The classical surrogates used below are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. Under revision.**
+> **30 Dec 2026: The classical surrogates used until 30 Dec 2026 are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. Under revision.**
 
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: 16 Dec 2026. Analysis closed. Three pre-registered tests ([`PREREG.md`](PREREG.md)) were
-run on new stimulus seeds. Models: Poseidon-B (ETH CAMLab), DPOT-Ti/S and MPP-AViT-B. Walrus does
-not pass the plausibility check on these flows (see below).
+Status: 30 Dec 2026. The comparisons with classical surrogates, including three pre-registered tests
+([`PREREG.md`](PREREG.md)), are withdrawn. Whether the models share structure beyond classical
+descriptions is open. Models: Poseidon-B (ETH CAMLab), DPOT-Ti/S and MPP-AViT-B. Walrus does not pass
+the plausibility check on these flows.
 
 ## Main result
 
-1. **Raw convergence is mostly classical.** Poseidon and DPOT agree strongly (CKA 0.77 vs 0.18 for
-   weight-shuffled controls), but in decaying turbulence that agreement is almost entirely the energy
-   spectrum and the coarse-grained field.
-2. **Beyond those descriptions: a gap over classical surrogates, confirmed in a pre-registered test.**
-   After removing the radial spectrum, the coarse 4x4 field and the anisotropic low-k spectrum by
-   linear regression, much of the remaining agreement is still classical: *surrogate* models that
-   contain only classical information (a nonlinear fit of each model's features from the three
-   descriptions, plus independent noise of matched variance) reach 0.40 where the trained models
-   reach 0.53, and lie above the shuffled control and the null. But the trained models consistently
-   exceed the surrogates. Because that baseline was chosen after seeing seeds 0-2, it was tested on
-   new seeds 3-5 with a decision rule committed beforehand: Poseidon-B vs DPOT-S beat the 95th
-   percentile of 20 surrogate draws in **6 of 6 cases** (`decay_matched`, `forced`), mean gap
-   **0.15** (threshold 0.05); in every case the trained value lies above all 20 draws. DPOT-Ti and
-   mean pooling also pass 6/6 (mean-pooled gap smaller, about 0.07).
-3. **The gap survives turbulence statistics (pre-registered Test 2).** A fourth description block
-   was added and removed: velocity structure functions of order 2-4, the vorticity structure
-   function, the vorticity histogram and moments, coherent-vortex counts and sizes, and energy,
-   enstrophy and palinstrophy. The surrogates were rebuilt from all four blocks. The trained models
-   still exceed the 95th percentile of the surrogates in **6 of 6** cases, with mean gap **0.126**,
-   i.e. 84 % of the earlier gap. The shared structure is **spatially resolved**. After mean pooling
-   the new block explains most of the gap (ratio 0.40), and for Poseidon-B vs DPOT-Ti it closes it
-   (2/6): what the models share as global summaries is largely classical turbulence statistics.
-4. **Third architecture: adapter-dependent (pre-registered Test 3).** MPP-AViT-B passes the
-   plausibility check with 4 of 8 adapter variants. The rule for picking one variant was not fixed
-   in advance, so the test was repeated over all passing variants (Amendment 2). At 128 px (V3/V4,
-   which are numerically identical, and V6) MPP vs Poseidon-B passes, with gap 0.08-0.10. MPP vs
-   DPOT-S beats the surrogates in 6/6 cases but misses the 0.05 threshold (gap 0.04-0.05). At
-   256 px (V8) neither pair passes. By the pre-registered rule the result is **variant-dependent**.
-   A third architecture shares the structure partly, and not robustly across input formats.
-5. **Scope.** Firm for Poseidon-B and DPOT-S, in smooth late-time flows (`decay_matched`,
-   `forced`), for spatially resolved representations. In the early decaying sets `v2` and `spec`
-   the surrogates reach the trained value (seeds 0-2, not pre-registered). Cross-architecture
-   generality is not established.
-6. **Methodological lesson.** Cross-validated *nonlinear* (kernel) removal appeared to show shared
-   structure in every set. It is an artefact: out-of-sample residuals are largest for stimuli that are
-   isolated in description space, in both models alike (rank correlation of residual norms
-   0.75-0.84), and the result swings with kernel width (0.73 to 0.24 in `v2`). Classical surrogates
-   reach about 0.26 under that method. For "beyond X" claims, weight-shuffled controls are not a
-   sufficient baseline; surrogates built from X are. A related observation: weight-shuffled
-   networks of different architectures agree with each other very strongly on raw features. MPP
-   shuffled vs Poseidon shuffled reaches 0.88-0.90, more than trained MPP. Shuffled controls largely
-   measure the input. How far training moves MPP away from its own shuffled copy depends on the
-   input format: CKA trained vs shuffled is 0.74-0.85 at 128 px (0.84-0.85 for V3/V4, 0.74-0.80 for
-   V6) and 0.62-0.66 at 256 px.
-7. **Post-hoc check, input similarity.** A post-hoc deconfounded-CKA check (Cui et al. 2022) keeps the
-   gap (0.159 / 0.137). Without this step it is 0.151 / 0.126 (three / four blocks removed, seeds 3-5).
-   Code: `scripts/posthoc/`, criterion and results: `results/analysis/posthoc_dcka/`.
-
-Agreement left after linear removal of all three descriptions (best-match linear CKA, Poseidon-B vs
-DPOT-S, 4x4 pooling, mean over seeds 0-2; principal components 10/40/20):
-
-| Stimulus set | Flows | trained | shuffled | null 95 % | classical surrogate |
-| --- | --- | --- | --- | --- | --- |
-| `v2` | decaying, amplitude 0.4, t = 4 | 0.21 | 0.30 | 0.09 | about equal to trained |
-| `spec` | decaying, spectrum-matched groups | 0.24 | 0.31 | 0.07 | about equal to trained |
-| `decay_matched` | decaying, amplitude 0.1, t = 12, no forcing | 0.56 | 0.31 | 0.17 | 0.42 |
-| `forced` | same, with DPOT's training forcing | 0.53 | 0.30 | 0.14 | 0.39 |
-| `forced_rot` | same, forcing rotated 90° | 0.51 | 0.30 | 0.13 | 0.39 |
-| `forced_k21` | same, forcing at another wavenumber | 0.57 | 0.31 | 0.17 | 0.42 |
-
-Pre-registered test on new seeds 3-5 (same pair and pooling; surrogate: 20 noise draws):
-
-| Case | trained | surrogate mean | surrogate 95th pct. | passed |
-| --- | --- | --- | --- | --- |
-| `decay_matched`, seeds 3 / 4 / 5 | 0.589 / 0.576 / 0.579 | 0.429 / 0.424 / 0.425 | 0.434 / 0.430 / 0.431 | 3 / 3 |
-| `forced`, seeds 3 / 4 / 5 | 0.537 / 0.540 / 0.555 | 0.394 / 0.395 / 0.403 | 0.400 / 0.405 / 0.414 | 3 / 3 |
-
-Pre-registered Test 2, all four description blocks removed (same pair and pooling; surrogate built
-from all four blocks, 20 noise draws):
-
-| Case | trained | surrogate mean | surrogate 95th pct. | passed |
-| --- | --- | --- | --- | --- |
-| `decay_matched`, seeds 3 / 4 / 5 | 0.602 / 0.598 / 0.604 | 0.472 / 0.470 / 0.470 | 0.477 / 0.480 / 0.477 | 3 / 3 |
-| `forced`, seeds 3 / 4 / 5 | 0.554 / 0.560 / 0.571 | 0.437 / 0.438 / 0.443 | 0.445 / 0.447 / 0.455 | 3 / 3 |
-
-Pre-registered Test 3, MPP-AViT-B, all passing adapter variants (4x4 pooling, three descriptions
-removed, seeds 3-5 of `decay_matched` and `forced`; gap = mean of trained − surrogate mean):
-
-| Variant | Input | MPP vs Poseidon-B: above 95th pct. | gap | MPP vs DPOT-S: above 95th pct. | gap | Result |
-| --- | --- | --- | --- | --- | --- | --- |
-| V3 | 128 px, 10 frames, 4 fields | 6 / 6 | 0.082 | 6 / 6 | 0.039 | Partial |
-| V4 | 128 px, 10 frames, 2 fields | 6 / 6 | 0.082 | 6 / 6 | 0.039 | Partial |
-| V6 | 128 px, 4 frames, 4 fields | 6 / 6 | 0.095 | 6 / 6 | 0.047 | Partial |
-| V8 | 256 px, 10 frames, 4 fields | 3 / 6 | 0.011 | 0 / 6 | 0.000 | Does not generalize |
-
-![Agreement left after removing all three classical descriptions, per stimulus set](results/fig6_regimes.png)
-
-*Figure: trained vs shuffled vs null only; the surrogate baseline (table) came later and changes
-the reading. All models pass the plausibility check (error below persistence) in every set.
-`results/fig7_cv_kernel.png` shows the rejected kernel analysis and is kept for the record.*
-
-Method in one paragraph: own pseudo-spectral 2D Navier-Stokes solver (verified against an exact
-solution); each model gets the flows in its own format (adapters by Navier-Stokes similarity,
-documented below); activations from all layers, mean- and 4x4-pooled; each trained model is
-compared with a copy whose weights are permuted within every tensor, with a permutation null, and
-with classical surrogates (kernel-ridge fit from the descriptions plus matched noise); descriptions
-are removed by linear regression on their principal components (or exactly, by group-centring, for
-spectrum-matched groups). Decision rules for every robustness step were fixed before the
-computation. Earlier stages, superseded claims and negative results (the forcing claim, Walrus,
-Poseidon-T/L at late times, "agreement predicts error") follow below.
+1. **Raw agreement between Poseidon-B and DPOT-S is largely classical.** They agree strongly (CKA 0.77
+   vs 0.18 for weight-shuffled controls), but in decaying turbulence that agreement is almost entirely
+   the energy spectrum and the coarse-grained field.
+2. **After linear removal of the descriptions, trained models still agree more than weight-shuffled
+   ones in late-time flows** (0.51-0.57 vs 0.30-0.31; 4x4 pooling, seeds 0-2). This does not show
+   structure beyond classical descriptions.
+3. **Part of that remainder is a nonlinear classical function (exploratory).** With 960 training flows
+   from other seeds, a nonlinear classical predictor explains a further 12-23 % of the linear residual,
+   and agreement falls from about 0.51 to 0.44 (shuffled 0.18-0.24). The curve has not saturated.
+   Code and results: `scripts/posthoc/pooled_seeds.py`, `results/analysis/pooled_seeds/`.
+4. **Withdrawn: all comparisons with classical surrogates, including the pre-registered ones.** The
+   kernel fit interpolated the real features, so the surrogates were the real features plus noise;
+   weight-shuffled networks passed the same rule. Audit: `scripts/posthoc/surrogate_audit.py`,
+   `results/analysis/surrogate_audit/`. The former text and tables are kept in
+   [`docs/withdrawn-2026-12.md`](docs/withdrawn-2026-12.md).
 
 ## Decaying turbulence: convergence explained by classical descriptions
 
@@ -122,7 +38,8 @@ by the two classical reduced descriptions of a flow, the **energy spectrum** and
 ## Second regime: forced turbulence (stimuli "forced", seed 0)
 
 > **Superseded (14 Dec 2026):** the attribution to forcing below no longer holds. The matched
-> control `decay_matched` (same flows, no forcing) converges just as strongly; see «Main result».
+> control `decay_matched` (same flows, no forcing) converges just as strongly; see the first table in
+> [`docs/withdrawn-2026-12.md`](docs/withdrawn-2026-12.md) (columns trained, shuffled and null).
 > Numbers in this section use the old decomposition (110 regressors) and the uncorrected null.
 
 192 flows with the FNO vorticity forcing (as in DPOT's pretraining data), viscosities 1e-4 and 1e-5,
@@ -292,10 +209,10 @@ results/                  pilot_results.json, figures, analysis log
 
 ## Next
 
-1. What Poseidon and DPOT share that MPP at 256 px does not: training data, prediction horizon or
-   input resolution.
-2. Name the spatially resolved residual physically (e.g. local coherent structures), now that
-   global turbulence statistics are excluded.
-3. Further architectures, with an adapter-selection rule fixed in advance.
+1. Calibrate the procedure of point 3 on synthetic model pairs with a known answer: can it tell shared
+   non-classical structure from shared nonlinear classical structure? The rule is fixed in `PREREG.md`
+   before the computation.
+2. If it can: a new decision rule and new stimulus seeds. If it cannot: the question is not decidable
+   with this approach and amount of data, and the project closes with points 1 and 2 above.
 
 License: MIT.

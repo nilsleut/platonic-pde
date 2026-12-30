@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 logs_*.txt
 .sync/
+paper/main.pdf
+paper/supplementary/supplementary.zip
