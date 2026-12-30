@@ -53,6 +53,9 @@ not pass the plausibility check on these flows (see below).
    measure the input. How far training moves MPP away from its own shuffled copy depends on the
    input format: CKA trained vs shuffled is 0.74-0.85 at 128 px (0.84-0.85 for V3/V4, 0.74-0.80 for
    V6) and 0.62-0.66 at 256 px.
+7. **Post-hoc check, input similarity.** A post-hoc deconfounded-CKA check (Cui et al. 2022) keeps the
+   gap (0.159 / 0.137). Without this step it is 0.151 / 0.126 (three / four blocks removed, seeds 3-5).
+   Code: `scripts/posthoc/`, criterion and results: `results/analysis/posthoc_dcka/`.
 
 Agreement left after linear removal of all three descriptions (best-match linear CKA, Poseidon-B vs
 DPOT-S, 4x4 pooling, mean over seeds 0-2; principal components 10/40/20):

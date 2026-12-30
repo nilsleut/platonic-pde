@@ -94,7 +94,14 @@ transformation and isotropic scaling and identifies corresponding layers across 
 from different initialisations; we use its linear form. \citet{huh2024platonic} argue that
 representations of large vision and language models converge towards a shared statistical model of
 the world. \citet{sucholutsky2023aligned} give a unifying framework for representational alignment
-across machine learning, neuroscience and cognitive science. Our setting differs in one respect that
+across machine learning, neuroscience and cognitive science. Closest to our work,
+\citet{cui2022deconfounded} show that similar inputs alone give randomly initialised networks high
+CKA, and correct for this by regressing the similarity matrix of the raw inputs out of the similarity
+matrices of the representations. We instead regress named physical descriptions out of the features
+themselves, and compare the remainder with surrogates that contain only these descriptions.
+\citet{groger2026aristotelian} calibrate similarity scores against a permutation null, including the
+maximum over layers; such a null breaks the pairing of samples and therefore does not account for
+structure that both models take from the shared input. Our setting differs in one respect that
 drives the whole method: the stimuli are physical fields with known sufficient statistics, so part
 of any alignment can be named and removed.
 
@@ -107,7 +114,7 @@ axial vision transformer (AViT) jointly on several physical systems, including t
 data of PDEBench \citep{takamoto2022pdebench}. Walrus \citep{mccabe2025walrus} is a later
 cross-domain model from the same group; we tried it, but it did not pass our plausibility check on
 these flows (Appendix~\ref{app:adapters}). These works evaluate prediction accuracy and transfer; we
-are not aware of a comparison of their internal representations.
+are not aware of a comparison of internal representations across these PDE foundation models.
 
 \paragraph{Surrogate data.}
 \citet{theiler1992surrogate} test for nonlinearity in time series by generating surrogate series
@@ -184,7 +191,12 @@ order 2--4 and the vorticity structure function at eight separations from 1 to 3
 vorticity histogram with its standard deviation, skewness and kurtosis; the number, mean and maximum
 area and peak vorticity of coherent vortices ($|\omega| > 2\sigma$, periodic connectivity); and
 energy, enstrophy and palinstrophy. Each block is reduced to its leading principal components (10,
-40, 20 and 20), each block residualised on the previous ones.
+40, 20 and 20), each block residualised on the previous ones. For incompressible flow the
+$4\times4$ coarse field has at most 39 independent components: by incompressibility and zero mean
+flow, the cell averages of $u$ sum to zero along $y$ for each of the four $x$ positions and those of
+$v$ along $x$ for each of the four $y$ positions, and the mean vorticity vanishes on the periodic
+domain ($48-4-4-1=39$); in all six decisive cases the numerical rank is exactly 39
+(relative tolerance $10^{-6}$). The fortieth component is therefore numerical noise; using 39 instead changes the two decisive mean gaps on seeds 3--5 by less than 0.001.
 
 \paragraph{Removal.}
 We remove the blocks cumulatively by linear least-squares regression of each feature matrix on the
@@ -500,8 +512,10 @@ spatially resolved but not yet named physically. Removal is linear on principal 
 fixed counts; the exploratory sensitivity analysis with 5/30/20 and 3/20/15 components gave the same
 picture, but the confirmatory tests used one setting. The surrogates are one construction among
 several possible ones; they are conservative in their descriptive content, but their noise model
-(independent Gaussian noise per Gram-factor column) is a choice. Finally, Test~3 needed an amendment
-because the rule for choosing an adapter was missing; we report all variants.
+(independent Gaussian noise per Gram-factor column) is a choice. They contain only what a kernel
+regression learns from 192 flows. The tests therefore do not rule out that the shared component is a
+nonlinear function of the descriptions that this regression misses. Thus, ``beyond $X$'' means beyond
+what these regressions recover from $X$. Finally, Test~3 needed an amendment because the rule for choosing an adapter was missing; we report all variants.
 
 % ======================================================================================
 \section{Conclusion}
@@ -511,7 +525,8 @@ show this: shuffled networks agree because they see the same input, and cross-va
 nonlinear removal creates agreement through leverage. Surrogates built from the classical
 descriptions provide the baseline that both traps require. Against this baseline, and pre-registered
 on new data, Poseidon-B and DPOT-S share spatially resolved structure that the radial spectrum, the
-coarse field, the anisotropic spectrum and turbulence statistics do not explain. Whether this is a
+coarse field, the anisotropic spectrum and turbulence statistics do not predict under these
+regressions. Whether this is a
 property of physics foundation models in general is open: MPP-AViT-B shares it only partly and
 depending on its input adapter. Code will be released.
 
@@ -525,7 +540,8 @@ depending on its input adapter. Code will be released.
 \section{Timeline of rules, data and analyses}\label{app:history}
 
 The pre-registration and both amendments are provided as supplementary material
-(\texttt{PREREG.md}, identical to the committed file). Table~\ref{tab:timeline} lists, for each
+(\texttt{PREREG.md}, identical to the committed file), together with the criteria and code of the
+post-hoc checks. Table~\ref{tab:timeline} lists, for each
 rule, when it was committed and when the data or analysis it governs was produced. Times are local
 commit and file times. Timestamped public commits will be linked in the camera-ready version.
 
@@ -542,6 +558,7 @@ Pre-registration 1 & 15 Dec, 10:14 & Stimuli for seeds 3--5 written 15 Dec, 17:1
 Amendment 1 (equivalence criterion for the local runner) & 15 Dec, 15:29 & Before any data for seeds 3--5; equivalence check on an existing case passed before generation. \\
 Pre-registration 2 (Tests 2 and 3) & 15 Dec, 20:41 & Stimuli and features for seeds 0--5 already existed, as stated in the pre-registration; Test~2 analysis from 21:46 (first result file 21:53); MPP adapter and plausibility from 21:46; Test~3 analysis files from 16 Dec, 12:43. \\
 Amendment 2 (all passing MPP variants) & 16 Dec, 19:08 & Written after the V8 result and the plausibility of all variants were known, as the amendment states; analysis of V3, V4, V6 started 19:09 (first result file 19:28). One V6 feature file for seed 0 existed before, from the variant choice. \\
+Post-hoc deconfounded-CKA check & 30 Dec & Criterion fixed after exploratory seed 0 and committed locally before the run on seeds 3--5 (not a public registration). \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -594,6 +611,25 @@ frame spacing 0.4 was the only setting clearly better than persistence among spa
 transposed layout.
 
 \section{Further results}
+
+\paragraph{Deconfounded CKA.}
+The surrogates contain the descriptions, not the full input, so both models could merely pass on the
+same fine input detail. In a post-hoc check we therefore also subtracted from every residual
+similarity matrix the best-fitting multiple of the raw-velocity similarity matrix, projected onto the
+same residual space, for trained models and surrogates alike. This adapts \citet{cui2022deconfounded}
+to residuals. The criterion was fixed after an exploratory run on seed 0 and before this analysis was
+run on seeds 3--5; this is documented by a local version-control commit, not by a public
+registration. On these seeds the mean gap is 0.159 after three blocks and 0.137 after four (0.151
+and 0.126 without this step), with 6/6 cases above the surrogates' 95th percentile in both. As a
+control, we gave both surrogates a shared raw-input component with four times the variance of their
+independent noise. This raises their CKA by 0.104 before the step and lowers it by 0.149 after it; at
+equal variance the rise before the step is only 0.012. Without removing the descriptions, deconfounded
+CKA (velocity input) does not separate classical content: the mean of surrogates that contain only the
+descriptions reaches 82--93\,\% of the trained value and exceeds both the permutation null and the
+shuffled control in all six cases, although the trained value still exceeds the surrogates' 95th
+percentile in all six (mean gap 0.049). The correction removes one scalar multiple of one linear input
+kernel, computed from the final input state. It does not rule out shared linear filters with other
+weightings or shared nonlinear functions of the input.
 
 \paragraph{Spectrum test.} In \set{spec}, the log spectrum at input time is 99.6\,\% group-determined.
 Raw mean-pooled agreement of Poseidon-B and DPOT-S is 0.77 against 0.18 for the shuffled control;
