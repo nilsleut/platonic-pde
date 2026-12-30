@@ -3,7 +3,7 @@
 > **30 Dec 2026: The classical surrogates used until 30 Dec 2026 are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. The project is closed; see point 5.**
 
 **Do physics foundation models see the same flow?** Representational convergence across PDE
-foundation models, measured against the controls that make such claims interpretable.
+foundation models, measured against controls.
 
 Status: 30 Dec 2026, closed. The comparisons with classical surrogates, including three pre-registered tests
 ([`PREREG.md`](PREREG.md)), are withdrawn. Whether the models share structure beyond classical
@@ -13,11 +13,13 @@ the plausibility check on these flows.
 ## Main result
 
 1. **Raw agreement between Poseidon-B and DPOT-S is largely classical.** They agree strongly (CKA 0.77
-   vs 0.18 for weight-shuffled controls), but in decaying turbulence that agreement is almost entirely
-   the energy spectrum and the coarse-grained field.
+   vs 0.18 for weight-shuffled controls), but in early decaying flows (`v2`, `spec`) that agreement is
+   almost entirely the energy spectrum and the coarse-grained field.
 2. **After linear removal of the descriptions, trained models still agree more than weight-shuffled
    ones in late-time flows** (0.51-0.57 vs 0.30-0.31; 4x4 pooling, seeds 0-2). This does not show
-   structure beyond classical descriptions.
+   structure beyond classical descriptions. Late-time flows are `decay_matched` (unforced) and the forced
+   sets; their model adapters are described in [`docs/withdrawn-2026-12.md`](docs/withdrawn-2026-12.md),
+   section "Second regime".
 3. **Part of that remainder is a nonlinear classical function (exploratory).** With 960 training flows
    from other seeds, a nonlinear classical predictor explains a further 12-23 % of the linear residual,
    and agreement falls from about 0.51 to 0.44 (shuffled 0.18-0.24). The curve has not saturated.
@@ -35,12 +37,13 @@ the plausibility check on these flows.
    Rule: [`PREREG.md`](PREREG.md), "Calibration, exploratory". Code: `scripts/posthoc/calibration.py`,
    results: `results/analysis/calibration/`. Note: [`docs/what-went-wrong.md`](docs/what-went-wrong.md).
 
-## Decaying turbulence: convergence explained by classical descriptions
+## Early decaying flows: convergence explained by classical descriptions
 
-Poseidon and DPOT, two physics foundation models of different architecture, converge strongly
+In the early decaying sets (`v2`, `spec`), Poseidon and DPOT, two physics foundation models of different architecture, converge strongly
 (CKA 0.77 vs 0.18 for weight-shuffled controls), but that convergence is almost entirely explained
 by the two classical reduced descriptions of a flow, the **energy spectrum** and the
 **coarse-grained field**: once both are removed, trained models agree no more than shuffled ones.
+This does not hold for the late-time decaying set `decay_matched` (0.56 vs 0.31, see point 2).
 
 ## Spectrum test (stimuli "spec")
 

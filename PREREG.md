@@ -134,7 +134,7 @@ variant (4 of 8). The rule itself is unchanged.
 
 ## Addendum, 30 Dec 2026 (after all results; the text above is unchanged)
 
-30 Dec 2026: The classical surrogates used above are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. Under revision.
+30 Dec 2026: The classical surrogates used above are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. The project is closed; see the README.
 Audit: `scripts/posthoc/surrogate_audit.py`, `results/analysis/surrogate_audit/`.
 
 ## Calibration, exploratory (30 Dec 2026, committed before procedures (b) and (c) were computed)
