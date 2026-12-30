@@ -1,13 +1,13 @@
 # platonic-pde
 
-> **30 Dec 2026: The classical surrogates used until 30 Dec 2026 are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. Under revision.**
+> **30 Dec 2026: The classical surrogates used until 30 Dec 2026 are invalid (the kernel fit interpolates the real features). The pre-registered comparisons against them do not support the claim. The project is closed; see point 5.**
 
 **Do physics foundation models see the same flow?** Representational convergence across PDE
 foundation models, measured against the controls that make such claims interpretable.
 
-Status: 30 Dec 2026. The comparisons with classical surrogates, including three pre-registered tests
+Status: 30 Dec 2026, closed. The comparisons with classical surrogates, including three pre-registered tests
 ([`PREREG.md`](PREREG.md)), are withdrawn. Whether the models share structure beyond classical
-descriptions is open. Models: Poseidon-B (ETH CAMLab), DPOT-Ti/S and MPP-AViT-B. Walrus does not pass
+descriptions remains undecided. Models: Poseidon-B (ETH CAMLab), DPOT-Ti/S and MPP-AViT-B. Walrus does not pass
 the plausibility check on these flows.
 
 ## Main result
@@ -27,6 +27,13 @@ the plausibility check on these flows.
    weight-shuffled networks passed the same rule. Audit: `scripts/posthoc/surrogate_audit.py`,
    `results/analysis/surrogate_audit/`. The former text and tables are kept in
    [`docs/withdrawn-2026-12.md`](docs/withdrawn-2026-12.md).
+5. **The remaining question is not decidable with this approach.** On synthetic model pairs with a known
+   answer, none of three procedures based on residual CKA separated shared non-classical structure from
+   shared nonlinear classical structure (0 of 20 pairs detected per scenario, in both flow sets; 16
+   required). Two of the three could hardly have passed by design. This does not show that the real
+   models share nothing beyond classical descriptions; it shows that these procedures could not tell.
+   Rule: [`PREREG.md`](PREREG.md), "Calibration, exploratory". Code: `scripts/posthoc/calibration.py`,
+   results: `results/analysis/calibration/`. Note: [`docs/what-went-wrong.md`](docs/what-went-wrong.md).
 
 ## Decaying turbulence: convergence explained by classical descriptions
 
@@ -34,41 +41,6 @@ Poseidon and DPOT, two physics foundation models of different architecture, conv
 (CKA 0.77 vs 0.18 for weight-shuffled controls), but that convergence is almost entirely explained
 by the two classical reduced descriptions of a flow, the **energy spectrum** and the
 **coarse-grained field**: once both are removed, trained models agree no more than shuffled ones.
-
-## Second regime: forced turbulence (stimuli "forced", seed 0)
-
-> **Superseded (14 Dec 2026):** the attribution to forcing below no longer holds. The matched
-> control `decay_matched` (same flows, no forcing) converges just as strongly; see the first table in
-> [`docs/withdrawn-2026-12.md`](docs/withdrawn-2026-12.md) (columns trained, shuffled and null).
-> Numbers in this section use the old decomposition (110 regressors) and the uncorrected null.
-
-192 flows with the FNO vorticity forcing (as in DPOT's pretraining data), viscosities 1e-4 and 1e-5,
-input t = 12 with a 10-frame history at spacing 1.0, target t = 13. Adapters: DPOT native (spacing
-1.0, no rescaling); Poseidon with velocities scaled by a = 0.39/rms(u) = 3.31 and lead 1/a, the same
-flow by Navier-Stokes similarity (the similarity-predicted lead 0.30 fell between the two best leads
-tested on 8 pilot flows, 0.2 and 0.4, and was used without further tuning).
-Errors: Poseidon-B 0.068, DPOT-Ti 0.121, DPOT-S 0.128; persistence 0.324.
-
-| Poseidon-B vs DPOT-S, agreement left after removing | Trained | Shuffled | Null 95 % |
-| --- | --- | --- | --- |
-| mean-pooled: spectrum + coarse field | 0.38 | 0.11 | 0.03 |
-| mean-pooled: + anisotropic 2D spectrum | 0.28 | 0.10 | 0.04 |
-| 4x4-pooled: spectrum + coarse field | 0.49 | 0.28 | 0.16 |
-| 4x4-pooled: + anisotropic 2D spectrum | 0.54 | 0.34 | 0.15 |
-
-In forced turbulence the two architectures share structure beyond three classical descriptions
-(radial spectrum, coarse field, anisotropic low-k spectrum); in decaying turbulence they do not.
-Across three stimulus seeds (Modal pipeline, 9 runs) the regime difference holds: in forced
-turbulence the smallest trained value exceeds the largest control and the null in every seed
-(4x4-pooled, all three descriptions removed: Poseidon-B vs DPOT-S 0.55 [0.52-0.59] vs shuffled
-0.33 [0.33-0.34], null 0.15; vs DPOT-Ti 0.61 [0.59-0.65] vs 0.30 [0.28-0.30]); in decaying
-turbulence (v2, spec) trained is at or below the control. Per-seed results: results/pipeline/
-(branch `pipeline`).
-
-Open confound: forced turbulence with the FNO forcing is also DPOT's training distribution.
-Control: set `forced_rot`, the same forcing turned by 90 degrees (same physics, unseen direction).
-On 8 pilot flows DPOT-S gets worse (0.143 -> 0.189, persistence 0.37 / 0.32) while Poseidon-B,
-which never saw forcing, is unchanged (0.07): DPOT has learned the forcing direction.
 
 ## Spectrum test (stimuli "spec")
 
@@ -206,13 +178,5 @@ platonic_pde/metrics.py   CKA (biased/debiased), RSA, partial RSA, mutual kNN, b
 scripts/                  make_stimuli, extract_pilot, analyse_pilot
 results/                  pilot_results.json, figures, analysis log
 ```
-
-## Next
-
-1. Calibrate the procedure of point 3 on synthetic model pairs with a known answer: can it tell shared
-   non-classical structure from shared nonlinear classical structure? The rule is fixed in `PREREG.md`
-   before the computation.
-2. If it can: a new decision rule and new stimulus seeds. If it cannot: the question is not decidable
-   with this approach and amount of data, and the project closes with points 1 and 2 above.
 
 License: MIT.
